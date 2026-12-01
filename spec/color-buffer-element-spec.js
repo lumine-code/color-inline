@@ -118,6 +118,36 @@ describe("ColorBufferElement", function () {
       it("creates markers views for every visible buffer marker", async () =>
         expect(getEditorDecorations("background").length).toEqual(3));
 
+      it("defers selection projection in a hidden editor and refreshes it when shown", () => {
+        const [marker] = colorBuffer.getValidColorMarkers();
+        const decoration = getEditorDecorations("background").find(
+          (item) => item.getMarker() === marker.marker,
+        );
+        const component = editorElement.getComponent();
+        const style = editorElement.style.display;
+        const projectRange = spyOn(marker, "getScreenRange").and.callThrough();
+        try {
+          editorElement.style.display = "none";
+          component.didHide();
+          editor.setSelectedBufferRange(marker.getBufferRange(), { autoscroll: false });
+          editor.update({ softWrapMaxColumn: 8 });
+          lumine.views.performDocumentUpdate();
+
+          expect(projectRange).not.toHaveBeenCalled();
+          expect(isVisible(decoration)).toBeTrue();
+
+          editorElement.style.display = style;
+          component.didShow();
+          lumine.views.performDocumentUpdate();
+
+          expect(projectRange).toHaveBeenCalled();
+          expect(marker.getScreenRange()).toEqual(marker.marker.getScreenRange());
+          expect(isVisible(decoration)).toBeFalse();
+        } finally {
+          editorElement.style.display = style;
+        }
+      });
+
       it("refreshes annotation contrast when user styles change the syntax background", async () => {
         const themes = lumine.themes.getActiveThemeNames();
         const originalText = editor.getText();
@@ -234,10 +264,6 @@ describe("ColorBufferElement", function () {
         let [spy] = Array.from([]);
         beforeEach(async function () {
           registerViewProvider();
-          for (var el of colorBufferElement.usedMarkers) {
-            spyOn(el, "release").and.callThrough();
-          }
-
           spy = jasmine.createSpy("did-update");
           colorBufferElement.onDidUpdate(spy);
           editBuffer("", { start: [4, 0], end: [8, 0] });
