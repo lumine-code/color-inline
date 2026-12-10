@@ -164,7 +164,7 @@ describe("Color Inline rejected syntax ownership", () => {
         expect(errors).not.toHaveBeenCalled();
         expect(report).toHaveBeenCalledTimes(1);
         reject = false;
-        if (phase === "initial") mode.service.invalidateConfiguration();
+        if (phase === "initial") mode.service.invalidateConfiguration([]);
         else editor.getBuffer().append(" ");
         await colorBuffer.update();
         await colorBuffer.variablesAvailable();

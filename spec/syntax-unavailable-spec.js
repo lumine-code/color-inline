@@ -176,7 +176,7 @@ describe("Color Inline unavailable syntax", () => {
       try {
         await started;
         if (change === "revision") editor.getBuffer().append(" ");
-        else mode.service.invalidateConfiguration();
+        else mode.service.invalidateConfiguration([]);
         release();
         await colorBuffer.initialize();
         await colorBuffer.variablesAvailable();
