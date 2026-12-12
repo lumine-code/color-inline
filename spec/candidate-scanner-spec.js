@@ -123,4 +123,33 @@ describe("Color Inline candidate transport", () => {
       registry.dispose();
     }
   });
+
+  it("includes local color variables in the candidate expression before scanning", async () => {
+    const ColorExpression = require("../lib/color-expression");
+    const ExpressionsRegistry = require("../lib/expressions-registry");
+    const { scanBufferForColorsAsync } = require("../lib/buffer-scanner");
+    const registry = new ExpressionsRegistry(ColorExpression);
+    registry.createExpression("test:color", "#abc", 0, ["css"], function () {
+      this.rgba = [170, 187, 204, 1];
+    });
+    const buffer = new TextBuffer("color: brand;");
+    const variables = [{ name: "brand", value: "#abc", isColor: true, path: "local.css" }];
+    try {
+      const results = await scanBufferForColorsAsync(
+        { getBuffer: () => buffer },
+        {
+          scanner,
+          registry,
+          scope: "css",
+          bufferPath: "local.css",
+          variables,
+          colorVariables: variables,
+        },
+      );
+      expect(results.map(({ match, range }) => [match, range])).toEqual([["brand", [7, 12]]]);
+    } finally {
+      buffer.destroy();
+      registry.dispose();
+    }
+  });
 });

@@ -50,6 +50,25 @@ describe("Color Inline actual buffer input boundaries", () => {
     return editor;
   }
 
+  it("skips document reads for untitled colors and scopes without variable expressions", async () => {
+    const ColorBuffer = require("../lib/color-buffer");
+    const editor = lumine.workspace.buildTextEditor();
+    editors.push(editor);
+    editor.setText("x".repeat(64000));
+    const read = spyOn(editor, "getText").and.callThrough();
+    const buffer = new ColorBuffer({ editor, project });
+    buffers.push(buffer);
+    await buffer.variablesAvailable();
+    expect(await buffer.scanBufferForColors()).toEqual([]);
+    expect(read).not.toHaveBeenCalled();
+
+    editor.getBuffer().setPath(path.join(root, "a", "sample.no-declarations"));
+    await buffer.update();
+    read.calls.reset();
+    expect(await buffer.scanBufferForVariables()).toEqual([]);
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it("handles Core getText failure without an unhandled rejection and can rescan later", async () => {
     const editor = buildEditor("a", "#123");
     const getText = spyOn(editor, "getText").and.throwError(
