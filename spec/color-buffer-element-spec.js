@@ -335,6 +335,23 @@ describe("ColorBufferElement", function () {
           expect(colorBufferElement.updateDotDecorationsOffsets.calls.count()).toBe(1);
         });
 
+        it("cancels detached offsets and allows new offsets after reattaching", async function () {
+          const update = spyOn(colorBufferElement, "updateDotDecorationsOffsets").and.callThrough();
+          const ownerWindow = editorElement.ownerDocument.defaultView;
+          colorBufferElement.scheduleDotDecorationsOffsetsUpdate();
+          expect(colorBufferElement.dotDecorationsOffsetsFrame.pending).toBeTrue();
+
+          colorBufferElement.detach();
+          expect(colorBufferElement.dotDecorationsOffsetsFrame.pending).toBeFalse();
+          await new Promise((resolve) => ownerWindow.requestAnimationFrame(resolve));
+          expect(update).not.toHaveBeenCalled();
+
+          colorBufferElement.attach();
+          colorBufferElement.scheduleDotDecorationsOffsetsUpdate();
+          await new Promise((resolve) => ownerWindow.requestAnimationFrame(resolve));
+          expect(update).toHaveBeenCalledTimes(1);
+        });
+
         return it("cancels a pending offset update when the marker type changes", async function () {
           spyOn(colorBufferElement, "updateDotDecorationsOffsets").and.callThrough();
 
@@ -343,7 +360,7 @@ describe("ColorBufferElement", function () {
           await new Promise((resolve) => requestAnimationFrame(resolve));
 
           expect(colorBufferElement.updateDotDecorationsOffsets).not.toHaveBeenCalled();
-          expect(colorBufferElement.dotDecorationsOffsetsFrame).toBeNull();
+          expect(colorBufferElement.dotDecorationsOffsetsFrame.pending).toBeFalse();
         });
       });
 
