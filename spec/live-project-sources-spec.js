@@ -44,6 +44,54 @@ describe("live color project sources", () => {
 
   const namesAt = (filePath) => project.getVariablesForPath(filePath).map(({ name }) => name);
 
+  it("uses the exact path index and still finds an explicitly created detached color buffer", async () => {
+    const openColors = await open(source(":root { --open: #123; }"));
+    const detachedPath = path.join(lumine.getConfigDirPath(), "detached-color-source.css");
+    const detachedBuffer = new TextBuffer({ filePath: detachedPath });
+    lumine.grammars.assignGrammar(detachedBuffer, grammar);
+    const detachedEditor = lumine.workspace.buildTextEditor({ buffer: detachedBuffer });
+    editors.push(detachedEditor);
+    const detached = project.colorBufferForEditor(detachedEditor);
+    const lookup = spyOn(lumine.workspace, "getTextEditorsForPath").and.callThrough();
+
+    expect(project.colorBufferForPath(file)).toBe(openColors);
+    const [lookedUp, options] = lookup.calls.mostRecent().args;
+    expect(lookedUp).toBe(file);
+    expect(options.exact).toBeTrue();
+    const alternateSpelling = `${path.dirname(file)}${path.sep}.${path.sep}${path.basename(file)}`;
+    expect(project.colorBufferForPath(alternateSpelling)).toBeUndefined();
+    expect(project.colorBufferForPath(detachedPath)).toBe(detached);
+    detachedEditor.destroy();
+    expect(project.colorBufferForPath(detachedPath)).toBeUndefined();
+  });
+
+  it("retries a closed scan in a split of the same buffer even when another document has its path", async () => {
+    const buffer = source(":root { --shared: #123; }");
+    const first = await open(buffer);
+    const split = await open(buffer);
+    const other = await open(source(":root { --different: #456; }"));
+    const lookup = spyOn(lumine.workspace, "getTextEditorsForBuffer").and.callThrough();
+    const differentScan = spyOn(other, "scanBufferForVariables").and.callThrough();
+    let release;
+    spyOn(first, "scanBufferForVariables").and.callFake(
+      () => new Promise((resolve) => (release = resolve)),
+    );
+
+    const pending = project.reloadVariablesForPath(file, first);
+    try {
+      await conditionPromise(() => release != null);
+      first.editor.destroy();
+      release(null);
+      await pending;
+      expect(lookup.calls.mostRecent().args[0]).toBe(buffer);
+      expect(namesAt(file)).toEqual(["var(--shared)"]);
+      expect(split.editor.isDestroyed()).toBeFalse();
+      expect(differentScan).not.toHaveBeenCalled();
+    } finally {
+      release?.(null);
+    }
+  });
+
   it("scans a shared buffer once and keeps its variables until the last split closes", async () => {
     const buffer = source(":root { --first: #123; }");
     const observe = spyOn(project, "observeBufferAnalysis").and.callThrough();
