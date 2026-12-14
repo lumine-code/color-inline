@@ -358,7 +358,7 @@ color-inline-color-results {
         padding-bottom: 0.25em;
         cursor: alias;
 
-        &:hover {
+        &:is(:hover:where(:not([data-scroll-hover-muted] *)), [data-scroll-hover]) {
           background: var(--background-color-highlight);
         }
       }
