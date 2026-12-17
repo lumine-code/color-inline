@@ -1180,7 +1180,13 @@ describe("ColorProject", function () {
       });
 
       return it("removes the sampler when resolving a color fails", function () {
-        spyOn(window, "getComputedStyle").and.throwError("sampling failed");
+        const getStyle = window.getComputedStyle.bind(window);
+        spyOn(window, "getComputedStyle").and.callFake((element, ...args) => {
+          if (element.parentElement?.classList.contains("color-inline-sampler")) {
+            throw new Error("sampling failed");
+          }
+          return getStyle(element, ...args);
+        });
         expect(() => project.loadThemesVariables()).toThrowError("sampling failed");
         expect(document.querySelector(".color-inline-sampler")).toBeNull();
       });

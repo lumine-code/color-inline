@@ -118,6 +118,30 @@ describe("ColorBufferElement", function () {
       it("creates markers views for every visible buffer marker", async () =>
         expect(getEditorDecorations("background").length).toEqual(3));
 
+      it("ignores a swatch retired before the selection update runs", () => {
+        const [marker] = colorBuffer.getValidColorMarkers();
+        marker.destroy();
+        expect(() => colorBufferElement.updateSelections()).not.toThrow();
+      });
+
+      it("tracks a column preview without scanning every cursor for every swatch", () => {
+        const [marker] = colorBuffer.getValidColorMarkers();
+        const decoration = getEditorDecorations("background").find(
+          (item) => item.getMarker() === marker.marker,
+        );
+        const range = marker.getScreenRange();
+        editor.setCursorBufferPosition(editor.getEofBufferPosition());
+        const scan = spyOn(editor, "getSelections").and.callThrough();
+        const session = editor.beginColumnSelection(range.start);
+        session.update(range.end);
+        colorBufferElement.updateSelections();
+        expect(isVisible(decoration)).toBeFalse();
+        expect(scan).not.toHaveBeenCalled();
+        session.cancel();
+        lumine.views.performDocumentUpdate();
+        expect(isVisible(decoration)).toBeTrue();
+      });
+
       it("defers selection projection in a hidden editor and refreshes it when shown", () => {
         const [marker] = colorBuffer.getValidColorMarkers();
         const decoration = getEditorDecorations("background").find(
@@ -125,7 +149,7 @@ describe("ColorBufferElement", function () {
         );
         const component = editorElement.getComponent();
         const style = editorElement.style.display;
-        const projectRange = spyOn(marker, "getScreenRange").and.callThrough();
+        const projectRange = spyOn(editor, "selectionIntersectsBufferRange").and.callThrough();
         try {
           editorElement.style.display = "none";
           component.didHide();
