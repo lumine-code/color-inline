@@ -11,13 +11,6 @@ describe("Color Inline search result publication ownership", () => {
   });
 
   let main, Results, ColorSearch, project, file, views, models, reads;
-  const deferred = () => {
-    let resolve;
-    const promise = new Promise((done) => {
-      resolve = done;
-    });
-    return { promise, resolve };
-  };
   beforeEach(async (t) => {
     lumine.project.setPaths([]);
     main = (await lumine.packages.activatePackage("color-inline")).mainModule;
@@ -33,7 +26,7 @@ describe("Color Inline search result publication ownership", () => {
     reads = [];
     t.mock.method(fs, "open", async (target) => {
       if (target !== file) throw Error("Unexpected read outside the owned boundary");
-      const read = deferred();
+      const read = Promise.withResolvers();
       reads.push(read);
       let consumed = false;
       return {
