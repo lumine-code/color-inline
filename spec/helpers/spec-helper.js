@@ -1,8 +1,4 @@
-/*
- * decaffeinate suggestions:
- * DS102: Remove unnecessary code created because of implicit returns
- * Full docs: https://github.com/decaffeinate/decaffeinate/blob/main/docs/suggestions.md
- */
+const { beforeEach, afterEach } = require("node:test");
 const registry = require("../../lib/color-expressions");
 const ColorInline = require("../../lib/main");
 
@@ -25,9 +21,9 @@ beforeEach(function () {
 
   registry.removeExpression("color-inline:variables");
 
-  const jasmineContent = document.body.querySelector("#jasmine-content");
-  jasmineContent.style.width = "100%";
-  return (jasmineContent.style.height = "100%");
+  const testContent = document.body.querySelector("#test-content");
+  testContent.style.width = "100%";
+  return (testContent.style.height = "100%");
 });
 
 afterEach(() => registry.removeExpression("color-inline:variables"));

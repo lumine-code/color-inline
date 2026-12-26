@@ -1,6 +1,4 @@
-// Custom matchers, moved from the Jasmine 1.3 shape (`this.addMatchers`, a
-// boolean return and `this.actual`) to the one every Jasmine since 2 uses: a
-// `compare(actual, ...)` returning `{pass, message}`.
+const assert = require("node:assert/strict");
 
 const closeTo = (a, b, precision) => Math.abs(b - a) < Math.pow(10, -precision) / 2;
 
@@ -39,48 +37,22 @@ function colorFrom(colorOrRed, green = 0, blue = 0, alpha = 1) {
   }
 }
 
-beforeEach(() => {
-  jasmine.addMatchers({
-    toBeComponentArrayCloseTo() {
-      return {
-        compare(actual, expected, precision = 0) {
-          const pass =
-            actual.length === expected.length &&
-            actual.every((value, i) => closeTo(value, expected[i], precision));
-          return {
-            pass,
-            message: `Expected ${jasmine.pp(actual)} to be an array whose values are close to ${jasmine.pp(expected)} with a precision of ${precision}`,
-          };
-        },
-      };
-    },
-
-    toBeValid() {
-      return {
-        compare(actual) {
-          return {
-            pass: actual.isValid(),
-            message: `Expected ${jasmine.pp(actual)} to be a valid color`,
-          };
-        },
-      };
-    },
-
-    toBeColor() {
-      return {
-        compare(actual, colorOrRed, green, blue, alpha) {
-          const color = colorFrom(colorOrRed, green, blue, alpha);
-          const pass =
-            Math.round(actual.red) === color.red &&
-            Math.round(actual.green) === color.green &&
-            Math.round(actual.blue) === color.blue &&
-            closeTo(actual.alpha, color.alpha, 1);
-          return {
-            pass,
-            message: `Expected ${jasmine.pp(actual)} to be a color equal to ${jasmine.pp(color)}`,
-          };
-        },
-      };
-    },
-  });
-});
+function checkColor(actual, ...components) {
+  const expected = colorFrom(...components);
+  for (const channel of ["red", "green", "blue"])
+    assert.equal(Math.round(actual[channel]), expected[channel], channel);
+  assert.ok(
+    closeTo(actual.alpha, expected.alpha, 1),
+    "Expected alpha " + expected.alpha + " but got " + actual.alpha,
+  );
+}
+function checkComponents(actual, expected, precision = 0) {
+  assert.equal(actual.length, expected.length);
+  for (const [index, value] of actual.entries()) {
+    assert.ok(
+      closeTo(value, expected[index], precision),
+      "Component " + index + " expected " + expected[index] + " but got " + value,
+    );
+  }
+}
+module.exports = { checkColor, checkComponents };
