@@ -26,7 +26,7 @@ describe("VariableScanner line tracking", function () {
       for (const variable of result) assert.equal(variable.line, line);
       start = result.lastIndex;
     }
-    assert.ok(scanner.search(text, 0)[0].line === 0);
+    assert.equal(scanner.search(text, 0)[0].line, 0);
     assert.equal(scanner.search("\n\n$color: #fff;")[0].line, 2);
   });
 

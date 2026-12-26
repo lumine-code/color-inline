@@ -31,13 +31,10 @@ describe("color-inline workspace views", () => {
     await main.showPalette();
     await main.showSettings();
 
-    assert.deepEqual(
-      open.mock.calls.map((call) => call.arguments),
-      [
-        [results],
-        [uris.PALETTE, { searchAllPanes: true }],
-        [uris.SETTINGS, { searchAllPanes: true }],
-      ],
-    );
+    assert.deepEqual(globalThis.callArgs(open), [
+      [results],
+      [uris.PALETTE, { searchAllPanes: true }],
+      [uris.SETTINGS, { searchAllPanes: true }],
+    ]);
   });
 });

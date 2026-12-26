@@ -1,7 +1,6 @@
 const { checkColor } = require("../../spec/helpers/matchers");
 const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const path = require("path");
 
 const VariablesCollection = require("../../lib/variables-collection");
@@ -832,12 +831,7 @@ describe("VariablesCollection", function () {
         frames.shift()();
 
         assert.deepEqual(collection.evaluateVariableColor.mock.callCount(), 3);
-        assert.ok(
-          ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-            complete.mock.calls,
-            [[]],
-          ),
-        );
+        globalThis.assertCalledWith(complete, []);
       });
     });
 

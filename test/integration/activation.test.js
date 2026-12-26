@@ -33,7 +33,7 @@ describe("color-inline bootstrap", () => {
 
     assert.notEqual(second, first);
     assert.equal(secondElement.project, second.mainModule.getProject());
-    assert.ok(notifications.mock.callCount() === 0);
+    assert.equal(notifications.mock.callCount(), 0);
   });
 
   describe("deferred project restoration", () => {

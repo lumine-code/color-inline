@@ -134,10 +134,7 @@ describe("live color project sources", () => {
     second.editor.destroy();
     assert.deepEqual(namesAt(file), []);
     await conditionPromise(() => disk.mock.callCount() === 1);
-    assert.deepEqual(
-      disk.mock.calls.map((call) => call.arguments),
-      [[[file]]],
-    );
+    assert.deepEqual(globalThis.callArgs(disk), [[[file]]]);
   });
 
   it("keeps independent documents at the same path distinct and restores the remaining source", async (t) => {

@@ -117,10 +117,7 @@ describe("Color Inline native conversion targets", () => {
     const item = contextItem("color-inline:copy-as-hex");
     await new Promise((resolve) => setTimeout(resolve, 30));
     lumine.commands.dispatch(element, item.command, item.commandDetail);
-    assert.deepEqual(
-      lumine.clipboard.write.mock.calls.map((call) => call.arguments),
-      [["#0000ff"]],
-    );
+    assert.deepEqual(globalThis.callArgs(lumine.clipboard.write), [["#0000ff"]]);
     assert.equal(editor.getText(), "#f00\n#00f");
   });
 

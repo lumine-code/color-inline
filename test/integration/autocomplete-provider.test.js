@@ -216,9 +216,7 @@ describe("autocomplete provider for CSS-like files", function () {
                 snapshots,
                 providerObserved: Boolean(providerRequests),
                 providerGenerationUnchanged: colors.autocompleteProviderValue === provider,
-                requests: requests.mock.calls
-                  .map((call) => call.arguments)
-                  .map(([request]) => options(request)),
+                requests: globalThis.callArgs(requests).map(([request]) => options(request)),
                 providerRequests: providerRequests?.mock.calls.map((call) => ({
                   ...options(call.arguments[0]),
                   returned: Array.isArray(call.result)

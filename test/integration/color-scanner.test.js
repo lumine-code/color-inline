@@ -20,14 +20,14 @@ describe("ColorScanner line tracking", function () {
   it("tracks mixed line endings and searches that restart or change text", function () {
     const text = "color: #fff;\r\ncolor: #000;\rcolor: #abc;\ncolor: #def;";
     let result = scanner.search(text, "css");
-    assert.ok(result.line === 0);
+    assert.equal(result.line, 0);
     result = scanner.search(text, "css", result.lastIndex);
     assert.equal(result.line, 1);
     result = scanner.search(text, "css", result.lastIndex);
     assert.equal(result.line, 2);
     result = scanner.search(text, "css", result.lastIndex);
     assert.equal(result.line, 3);
-    assert.ok(scanner.search(text, "css", 0).line === 0);
+    assert.equal(scanner.search(text, "css", 0).line, 0);
     assert.equal(scanner.search("\n\n#fff", "css").line, 2);
   });
 

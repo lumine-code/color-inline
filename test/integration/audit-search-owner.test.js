@@ -135,7 +135,7 @@ describe("Color Inline search result publication ownership", () => {
     reads[0].resolve("#ff0000");
     await pending;
     assert.equal(publication.mock.callCount(), 0);
-    assert.ok(view.files === 0);
+    assert.equal(view.files, 0);
     assert.equal(view.subscriptions.disposed, true);
   });
 

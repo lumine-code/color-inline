@@ -57,7 +57,7 @@ describe("PathsScanner contributed expressions", () => {
     );
     assert.deepEqual(handlerPids, [process.pid, process.pid, process.pid]);
     assert.equal(
-      fs.readFile.mock.calls.map((call) => call.arguments).some(([target]) => target === filePath),
+      globalThis.callArgs(fs.readFile).some(([target]) => target === filePath),
       false,
     );
   });
@@ -103,7 +103,7 @@ describe("PathsScanner contributed expressions", () => {
     assert.equal(result.preEvaluated, false);
     assert.equal(result.variables.length, 3);
     assert.equal(
-      fs.readFile.mock.calls.map((call) => call.arguments).some(([target]) => target === filePath),
+      globalThis.callArgs(fs.readFile).some(([target]) => target === filePath),
       false,
     );
   });

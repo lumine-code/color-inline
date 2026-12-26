@@ -54,17 +54,14 @@ describe("Color Inline candidate transport", () => {
       const fresh = scanner.scan(snapshot, { source: "blue" }, received);
       assert.equal(await cancelled, null);
       assert.equal(await fresh, true);
-      assert.deepEqual(
-        received.mock.calls.map((call) => call.arguments),
+      assert.deepEqual(globalThis.callArgs(received), [
         [
-          [
-            {
-              kind: "candidates",
-              values: [{ index: 4, end: 8, text: "blue" }],
-            },
-          ],
+          {
+            kind: "candidates",
+            values: [{ index: 4, end: 8, text: "blue" }],
+          },
         ],
-      );
+      ]);
     } finally {
       buffer.destroy();
     }

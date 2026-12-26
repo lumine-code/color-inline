@@ -1,6 +1,5 @@
 const { describe, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 describe("Color Inline retained services and expression ownership", () => {
   // Processing fixtures use a real grammar; None deliberately disables this package.
   beforeEach(async () => {
@@ -120,7 +119,7 @@ describe("Color Inline retained services and expression ownership", () => {
       globalThis.attachToDOM(view);
       view.querySelector(".search-result").click();
       await Promise.resolve();
-      assert.ok(open.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [file])));
+      globalThis.assertCalledWith(open, file);
       assert.equal(editor.getSelectedText(), "#ff0000");
     } finally {
       view.subscriptions.dispose();
@@ -167,7 +166,7 @@ describe("Color Inline retained services and expression ownership", () => {
           ],
         });
         view.querySelector(".search-result").click();
-        assert.ok(open.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [file])));
+        globalThis.assertCalledWith(open, file);
         if (retire) view.destroy();
         finish(editor);
         await acceptedOpen;

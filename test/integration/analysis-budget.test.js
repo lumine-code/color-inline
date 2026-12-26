@@ -1,6 +1,5 @@
 const { describe, beforeEach, it, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 
@@ -191,7 +190,7 @@ describe("color analysis budget lifecycle", () => {
     assert.equal(project.isPathAnalysisDisabled(editor.getPath()), false);
   });
 
-  it("retires in-flight project/search state when the configured budget changes", async (t) => {
+  it("retires in-flight project/search state when the configured budget changes", (t) => {
     const file = editor.getPath();
     project.paths = [file];
     const terminate = t.mock.fn();
@@ -206,18 +205,8 @@ describe("color analysis budget lifecycle", () => {
     try {
       lumine.config.set("color-inline.maximumAnalysisLength", 2048);
       assert.ok(terminate.mock.callCount() > 0);
-      assert.ok(
-        ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-          remove.mock.calls,
-          [[file]],
-        ),
-      );
-      assert.ok(
-        ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-          rescan.mock.calls,
-          [[file]],
-        ),
-      );
+      globalThis.assertCalledWith(remove, [file]);
+      globalThis.assertCalledWith(rescan, [file]);
       assert.equal(search.request.controller.signal.aborted, true);
       assert.deepEqual(search.fileResults, []);
       assert.deepEqual(search.results, []);

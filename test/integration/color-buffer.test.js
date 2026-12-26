@@ -1,7 +1,6 @@
 const { checkColor } = require("../../spec/helpers/matchers");
 const { describe, beforeEach, it, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const { registerViewProvider } = require("../../spec/helpers/view-provider");
 const { waitsForQuiet } = require("../../spec/helpers/waiters");
 const ColorBuffer = require("../../lib/color-buffer");
@@ -150,11 +149,7 @@ describe("ColorBuffer", function () {
           return (colorBuffer = project.colorBufferForEditor(editor));
         });
 
-        assert.ok(
-          project.appendPath.mock.calls.some((call) =>
-            isDeepStrictEqual(call.arguments, [pathToOpen]),
-          ),
-        );
+        globalThis.assertCalledWith(project.appendPath, pathToOpen);
       });
     });
 
@@ -179,12 +174,7 @@ describe("ColorBuffer", function () {
 
         await conditionPromise(() => colorBuffer.update.mock.callCount() > 0);
 
-        assert.ok(
-          ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-            project.appendPath.mock.calls,
-            [editor.getPath()],
-          ),
-        );
+        globalThis.assertCalledWith(project.appendPath, editor.getPath());
       });
     });
   });

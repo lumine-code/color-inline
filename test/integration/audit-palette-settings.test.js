@@ -1,6 +1,5 @@
 const { describe, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 describe("Color Inline native palette and project settings", () => {
   // Processing fixtures use a real grammar; None deliberately disables this package.
   beforeEach(async () => {
@@ -48,7 +47,7 @@ describe("Color Inline native palette and project settings", () => {
     t.mock.method(project, "getVariableById", (id) => (id === variable.id ? variable : undefined));
     const show = t.mock.method(project, "showVariableInFile", async () => {});
     view.querySelector("[data-variable-id] .path").click();
-    assert.ok(show.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [variable])));
+    globalThis.assertCalledWith(show, variable);
   });
 
   it("reflects a saved by-color sort in the native select", () => {

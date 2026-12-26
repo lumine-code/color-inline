@@ -184,7 +184,7 @@ describe("PaletteElement", function () {
         return assert.deepEqual(ols.length, colorsByFile().size);
       });
 
-      it("keeps group headers sticky without a scroll handler", async function () {
+      it("keeps group headers sticky without a scroll handler", function () {
         const header = paletteElement.querySelector(".color-inline-color-group-header");
         const style = getComputedStyle(header);
 

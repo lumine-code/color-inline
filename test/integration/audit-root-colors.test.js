@@ -1,6 +1,5 @@
 const { describe, beforeEach, it, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const ColorContext = require("../../lib/color-context");
 const registry = require("../../lib/color-expressions");
 
@@ -96,7 +95,7 @@ describe("Audit of native color search results", () => {
       assert.ok(view.querySelector(".preview").textContent.includes(lineText));
       view.querySelector(".search-result").click();
       await Promise.resolve();
-      assert.ok(open.mock.calls.some((call) => isDeepStrictEqual(call.arguments, [filePath])));
+      globalThis.assertCalledWith(open, filePath);
       assert.equal(editor.getSelectedText(), "#ff0000");
     } finally {
       editor.destroy();

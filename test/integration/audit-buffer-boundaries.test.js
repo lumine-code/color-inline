@@ -97,7 +97,7 @@ describe("Color Inline actual buffer input boundaries", () => {
       assert.deepEqual(errors, []);
     });
     assert.ok(warning.mock.callCount() > 0);
-    assert.ok(buffer.getMarkerLayer().getMarkerCount() === 0);
+    assert.equal(buffer.getMarkerLayer().getMarkerCount(), 0);
     getText.mock.restore();
     await buffer.update();
     assert.deepEqual(

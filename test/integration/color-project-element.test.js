@@ -1,6 +1,5 @@
 const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const { registerViewProvider } = require("../../spec/helpers/view-provider");
 const { change } = require("../../spec/helpers/events");
 
@@ -36,12 +35,7 @@ describe("ColorProjectElement", function () {
       projectElement.sourceNames.getModel().setText("foo, bar");
       projectElement.sourceNames.getModel().getBuffer().emitter.emit("did-stop-changing");
 
-      return assert.ok(
-        ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-          project.setSourceNames.mock.calls,
-          [["foo", "bar"]],
-        ),
-      );
+      return globalThis.assertCalledWith(project.setSourceNames, ["foo", "bar"]);
     }));
 
   describe("typing in the supportedFiletypes input", () =>
@@ -51,12 +45,7 @@ describe("ColorProjectElement", function () {
       projectElement.supportedFiletypes.getModel().setText("foo, bar");
       projectElement.supportedFiletypes.getModel().getBuffer().emitter.emit("did-stop-changing");
 
-      return assert.ok(
-        ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-          project.setSupportedFiletypes.mock.calls,
-          [["foo", "bar"]],
-        ),
-      );
+      return globalThis.assertCalledWith(project.setSupportedFiletypes, ["foo", "bar"]);
     }));
 
   describe("typing in the searchNames input", () =>
@@ -66,12 +55,7 @@ describe("ColorProjectElement", function () {
       projectElement.searchNames.getModel().setText("foo, bar");
       projectElement.searchNames.getModel().getBuffer().emitter.emit("did-stop-changing");
 
-      return assert.ok(
-        ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-          project.setSearchNames.mock.calls,
-          [["foo", "bar"]],
-        ),
-      );
+      return globalThis.assertCalledWith(project.setSearchNames, ["foo", "bar"]);
     }));
 
   describe("typing in the ignoredNames input", () =>
@@ -81,12 +65,7 @@ describe("ColorProjectElement", function () {
       projectElement.ignoredNames.getModel().setText("foo, bar");
       projectElement.ignoredNames.getModel().getBuffer().emitter.emit("did-stop-changing");
 
-      return assert.ok(
-        ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-          project.setIgnoredNames.mock.calls,
-          [["foo", "bar"]],
-        ),
-      );
+      return globalThis.assertCalledWith(project.setIgnoredNames, ["foo", "bar"]);
     }));
 
   describe("typing in the ignoredScopes input", () =>
@@ -96,12 +75,7 @@ describe("ColorProjectElement", function () {
       projectElement.ignoredScopes.getModel().setText("foo, bar");
       projectElement.ignoredScopes.getModel().getBuffer().emitter.emit("did-stop-changing");
 
-      return assert.ok(
-        ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-          project.setIgnoredScopes.mock.calls,
-          [["foo", "bar"]],
-        ),
-      );
+      return globalThis.assertCalledWith(project.setIgnoredScopes, ["foo", "bar"]);
     }));
 
   describe("changing the sass implementation", () =>
@@ -111,11 +85,7 @@ describe("ColorProjectElement", function () {
       projectElement.sassShadeAndTintImplementation.selectedIndex = 1;
       change(projectElement.sassShadeAndTintImplementation);
 
-      return assert.ok(
-        project.setSassShadeAndTintImplementation.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, ["compass"]),
-        ),
-      );
+      return globalThis.assertCalledWith(project.setSassShadeAndTintImplementation, "compass");
     }));
 
   describe("toggling on the includeThemes checkbox", () =>
@@ -125,20 +95,12 @@ describe("ColorProjectElement", function () {
       projectElement.includeThemes.checked = true;
       change(projectElement.includeThemes);
 
-      assert.ok(
-        project.setIncludeThemes.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [true]),
-        ),
-      );
+      globalThis.assertCalledWith(project.setIncludeThemes, true);
 
       projectElement.includeThemes.checked = false;
       change(projectElement.includeThemes);
 
-      return assert.ok(
-        project.setIncludeThemes.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [false]),
-        ),
-      );
+      return globalThis.assertCalledWith(project.setIncludeThemes, false);
     }));
 
   describe("toggling on the ignoreGlobalSourceNames checkbox", () =>
@@ -148,20 +110,12 @@ describe("ColorProjectElement", function () {
       projectElement.ignoreGlobalSourceNames.checked = true;
       change(projectElement.ignoreGlobalSourceNames);
 
-      assert.ok(
-        project.setIgnoreGlobalSourceNames.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [true]),
-        ),
-      );
+      globalThis.assertCalledWith(project.setIgnoreGlobalSourceNames, true);
 
       projectElement.ignoreGlobalSourceNames.checked = false;
       change(projectElement.ignoreGlobalSourceNames);
 
-      return assert.ok(
-        project.setIgnoreGlobalSourceNames.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [false]),
-        ),
-      );
+      return globalThis.assertCalledWith(project.setIgnoreGlobalSourceNames, false);
     }));
 
   describe("toggling on the ignoreGlobalSupportedFiletypes checkbox", () =>
@@ -171,20 +125,12 @@ describe("ColorProjectElement", function () {
       projectElement.ignoreGlobalSupportedFiletypes.checked = true;
       change(projectElement.ignoreGlobalSupportedFiletypes);
 
-      assert.ok(
-        project.setIgnoreGlobalSupportedFiletypes.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [true]),
-        ),
-      );
+      globalThis.assertCalledWith(project.setIgnoreGlobalSupportedFiletypes, true);
 
       projectElement.ignoreGlobalSupportedFiletypes.checked = false;
       change(projectElement.ignoreGlobalSupportedFiletypes);
 
-      return assert.ok(
-        project.setIgnoreGlobalSupportedFiletypes.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [false]),
-        ),
-      );
+      return globalThis.assertCalledWith(project.setIgnoreGlobalSupportedFiletypes, false);
     }));
 
   describe("toggling on the ignoreGlobalIgnoredNames checkbox", () =>
@@ -194,20 +140,12 @@ describe("ColorProjectElement", function () {
       projectElement.ignoreGlobalIgnoredNames.checked = true;
       change(projectElement.ignoreGlobalIgnoredNames);
 
-      assert.ok(
-        project.setIgnoreGlobalIgnoredNames.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [true]),
-        ),
-      );
+      globalThis.assertCalledWith(project.setIgnoreGlobalIgnoredNames, true);
 
       projectElement.ignoreGlobalIgnoredNames.checked = false;
       change(projectElement.ignoreGlobalIgnoredNames);
 
-      return assert.ok(
-        project.setIgnoreGlobalIgnoredNames.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [false]),
-        ),
-      );
+      return globalThis.assertCalledWith(project.setIgnoreGlobalIgnoredNames, false);
     }));
 
   describe("toggling on the ignoreGlobalIgnoredScopes checkbox", () =>
@@ -217,20 +155,12 @@ describe("ColorProjectElement", function () {
       projectElement.ignoreGlobalIgnoredScopes.checked = true;
       change(projectElement.ignoreGlobalIgnoredScopes);
 
-      assert.ok(
-        project.setIgnoreGlobalIgnoredScopes.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [true]),
-        ),
-      );
+      globalThis.assertCalledWith(project.setIgnoreGlobalIgnoredScopes, true);
 
       projectElement.ignoreGlobalIgnoredScopes.checked = false;
       change(projectElement.ignoreGlobalIgnoredScopes);
 
-      return assert.ok(
-        project.setIgnoreGlobalIgnoredScopes.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [false]),
-        ),
-      );
+      return globalThis.assertCalledWith(project.setIgnoreGlobalIgnoredScopes, false);
     }));
 
   return describe("toggling on the ignoreGlobalSearchNames checkbox", () =>
@@ -240,19 +170,11 @@ describe("ColorProjectElement", function () {
       projectElement.ignoreGlobalSearchNames.checked = true;
       change(projectElement.ignoreGlobalSearchNames);
 
-      assert.ok(
-        project.setIgnoreGlobalSearchNames.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [true]),
-        ),
-      );
+      globalThis.assertCalledWith(project.setIgnoreGlobalSearchNames, true);
 
       projectElement.ignoreGlobalSearchNames.checked = false;
       change(projectElement.ignoreGlobalSearchNames);
 
-      return assert.ok(
-        project.setIgnoreGlobalSearchNames.mock.calls.some((call) =>
-          isDeepStrictEqual(call.arguments, [false]),
-        ),
-      );
+      return globalThis.assertCalledWith(project.setIgnoreGlobalSearchNames, false);
     }));
 });

@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const ColorContext = require("../../lib/color-context");
 
 const registry = require("../../lib/color-expressions");
+const projectPath = require("node:path").resolve(__dirname, "project");
 
 describe("ColorContext", function () {
   let context, _parser;
@@ -237,7 +238,7 @@ describe("ColorContext", function () {
   });
 
   describe("with variables from a default file", function () {
-    let projectPath, referenceVariable;
+    let referenceVariable;
     const createVar = function (name, value, path, isDefault = false) {
       if (path == null) {
         path = `${projectPath}/file.styl`;
@@ -253,7 +254,6 @@ describe("ColorContext", function () {
 
     describe("when there is another valid value", function () {
       beforeEach(function () {
-        projectPath = lumine.project.getPaths()[0];
         referenceVariable = createVar("a", "b", `${projectPath}/a.styl`);
 
         const variables = [
@@ -278,7 +278,6 @@ describe("ColorContext", function () {
 
     describe("when there is no another valid value", function () {
       beforeEach(function () {
-        projectPath = lumine.project.getPaths()[0];
         referenceVariable = createVar("a", "b", `${projectPath}/a.styl`);
 
         const variables = [
@@ -303,7 +302,6 @@ describe("ColorContext", function () {
 
     describe("when there is another valid color", function () {
       beforeEach(function () {
-        projectPath = lumine.project.getPaths()[0];
         referenceVariable = createColorVar("a", "b", `${projectPath}/a.styl`);
 
         const variables = [
@@ -328,7 +326,6 @@ describe("ColorContext", function () {
 
     return describe("when there is no another valid color", function () {
       beforeEach(function () {
-        projectPath = lumine.project.getPaths()[0];
         referenceVariable = createColorVar("a", "b", `${projectPath}/a.styl`);
 
         const variables = [
@@ -353,7 +350,7 @@ describe("ColorContext", function () {
   });
 
   describe("with a reference variable", function () {
-    let projectPath, referenceVariable;
+    let referenceVariable;
     const createVar = function (name, value, path) {
       if (path == null) {
         path = `${projectPath}/file.styl`;
@@ -369,7 +366,6 @@ describe("ColorContext", function () {
 
     describe("when there is a single root path", function () {
       beforeEach(function () {
-        projectPath = lumine.project.getPaths()[0];
         referenceVariable = createVar("a", "10", `${projectPath}/a.styl`);
 
         const variables = [referenceVariable, createVar("a", "20", `${projectPath}/b.styl`)];
@@ -390,7 +386,6 @@ describe("ColorContext", function () {
 
     return describe("when there are many root paths", function () {
       beforeEach(function () {
-        projectPath = lumine.project.getPaths()[0];
         referenceVariable = createVar("a", "b", `${projectPath}/a.styl`);
 
         const variables = [
@@ -415,7 +410,7 @@ describe("ColorContext", function () {
   });
 
   return describe("with a reference path", function () {
-    let projectPath, referenceVariable;
+    let referenceVariable;
     const createVar = function (name, value, path) {
       if (path == null) {
         path = `${projectPath}/file.styl`;
@@ -431,7 +426,6 @@ describe("ColorContext", function () {
 
     describe("when there is a single root path", function () {
       beforeEach(function () {
-        projectPath = lumine.project.getPaths()[0];
         referenceVariable = createVar("a", "10", `${projectPath}/a.styl`);
 
         const variables = [referenceVariable, createVar("a", "20", `${projectPath}/b.styl`)];
@@ -452,7 +446,6 @@ describe("ColorContext", function () {
 
     return describe("when there are many root paths", function () {
       beforeEach(function () {
-        projectPath = lumine.project.getPaths()[0];
         referenceVariable = createVar("a", "b", `${projectPath}/a.styl`);
 
         const variables = [
