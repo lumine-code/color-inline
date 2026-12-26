@@ -361,6 +361,70 @@ describe("ColorBufferElement", function () {
           assert.ok(Math.abs(parseFloat(item.style.left) - expected) < 0.01);
         });
 
+        it("mounts the selected dots on the first frame after jumps and reuses them on reversals", async () => {
+          editorElement.style.cssText = "position:fixed;inset:0;width:800px;height:480px";
+          editorElement.setUpdatedSynchronously(false);
+          const lines = Array(400).fill("#abcdef");
+          lines[350] = "#123456 #abcdef #654321";
+          editor.setText(lines.join("\n"));
+          await conditionPromise(
+            () => colorBufferElement.displayedMarkers.length === 402,
+            "color markers for the whole document",
+          );
+          await waitForFrames(() => editorElement.getLastVisibleScreenRow() > 10);
+          const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+          const jump = async (row) => {
+            editorElement.setScrollTop(editor.getLineHeightInPixels() * row);
+            await frame();
+            const first = editorElement.getFirstVisibleScreenRow();
+            const last = editorElement.getLastVisibleScreenRow();
+            assert.ok(Math.abs(first - row) <= 1);
+            const decorations = colorBufferElement.decorationByMarkerId;
+            assert.ok(Object.keys(decorations).length < 100);
+            for (const marker of colorBuffer.findColorMarkers({
+              startsInScreenRange: [
+                [first, 0],
+                [last, Infinity],
+              ],
+            })) {
+              const { item, class: classes } = decorations[marker.id].getProperties();
+              assert.ok(item.isConnected);
+              assert.ok(parseFloat(item.style.left) > 0);
+              assert.equal(
+                classes.endsWith("-in-selection"),
+                editor.selectionIntersectsBufferRange(marker.getBufferRange()),
+              );
+            }
+          };
+          editor.setSelectedBufferRange(
+            [
+              [185, 0],
+              [185, 7],
+            ],
+            { autoscroll: false },
+          );
+          await jump(180);
+          const marker = colorBuffer.getColorMarkerAtBufferPosition([185, 1]);
+          const selected = colorBufferElement.decorationByMarkerId[marker.id];
+          assert.ok(selected.getProperties().class.endsWith("-in-selection"));
+          await jump(183);
+          await jump(180);
+          assert.equal(colorBufferElement.decorationByMarkerId[marker.id], selected);
+          await jump(0);
+          assert.equal(colorBufferElement.decorationByMarkerId[marker.id], undefined);
+          await jump(180);
+          assert.notEqual(colorBufferElement.decorationByMarkerId[marker.id], selected);
+
+          lumine.config.set("color-inline.markerType", "gutter");
+          await frame();
+          const gutter = editorElement.querySelector('[gutter-name="color-inline-gutter"]');
+          assert.equal(gutter.style.minWidth, "42px");
+          editorElement.setScrollTop(0);
+          await frame();
+          assert.equal(gutter.style.minWidth, "42px");
+          assert.ok(Object.keys(colorBufferElement.decorationByMarkerId).length < 100);
+        });
+
         it("coalesces horizontal scroll events into one offset update", async function (testContext) {
           testContext.mock.method(colorBufferElement, "updateDotDecorationsOffsets");
 
