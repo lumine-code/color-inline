@@ -57,9 +57,7 @@ describe("color-inline bootstrap", () => {
       t.mock.method(
         ColorProject.prototype,
         "loadPathsAndVariables",
-        ((value) => () => {
-          return value;
-        })(Promise.resolve()),
+        globalThis.mockResult.value(Promise.resolve()),
       );
     });
 

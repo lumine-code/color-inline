@@ -582,14 +582,7 @@ describe("VariablesCollection", function () {
       it("yields during a project update and publishes the completed batch once", async function (t) {
         const timers = [];
         t.mock.method(window, "setTimeout", (callback) => timers.push(callback));
-        t.mock.method(
-          Date,
-          "now",
-          (
-            (values) => () =>
-              values.shift()
-          )([0, 0, 9]),
-        );
+        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 9]));
         const pending = collection.updateCollectionAsync([
           createVar("base", "#abcdef", [0, 10], FOO_PATH, 1),
           createVar("alias", "base", [12, 22], FOO_PATH, 2),
@@ -612,14 +605,7 @@ describe("VariablesCollection", function () {
         const timers = [];
         let abort = false;
         t.mock.method(window, "setTimeout", (callback) => timers.push(callback));
-        t.mock.method(
-          Date,
-          "now",
-          (
-            (values) => () =>
-              values.shift()
-          )([0, 0, 9]),
-        );
+        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 9]));
         const pending = collection.updateCollectionAsync(
           [
             createVar("base", "#abcdef", [0, 10], FOO_PATH, 1),
@@ -774,14 +760,7 @@ describe("VariablesCollection", function () {
         t.mock.method(lumine.views, "updateDocument", (callback) => {
           frames.push(callback);
         });
-        t.mock.method(
-          Date,
-          "now",
-          (
-            (values) => () =>
-              values.shift()
-          )([0, 0, 17]),
-        );
+        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 17]));
 
         collection.initialized = false;
         collection.initialize(content);
@@ -810,14 +789,7 @@ describe("VariablesCollection", function () {
         t.mock.method(lumine.views, "updateDocument", (callback) => {
           frames.push(callback);
         });
-        t.mock.method(
-          Date,
-          "now",
-          (
-            (values) => () =>
-              values.shift()
-          )([0, 0, 17]),
-        );
+        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 17]));
         t.mock.method(collection, "evaluateVariableColor", () => {});
         const complete = t.mock.fn();
 
@@ -839,14 +811,7 @@ describe("VariablesCollection", function () {
       it("stops restoration after its collection has been disposed", function (t) {
         const frames = [];
         t.mock.method(lumine.views, "updateDocument", (callback) => frames.push(callback));
-        t.mock.method(
-          Date,
-          "now",
-          (
-            (values) => () =>
-              values.shift()
-          )([0, 0, 17]),
-        );
+        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 17]));
         collection.initialized = false;
         const initialized = t.mock.fn();
         collection.onceInitialized(initialized);
@@ -871,14 +836,7 @@ describe("VariablesCollection", function () {
         ]);
         const frames = [];
         t.mock.method(lumine.views, "updateDocument", (callback) => frames.push(callback));
-        t.mock.method(
-          Date,
-          "now",
-          (
-            (values) => () =>
-              values.shift()
-          )([0, 0, 17]),
-        );
+        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 17]));
         t.mock.method(collection, "evaluateVariableColor", (variable) => {
           variable.isColor = true;
         });
@@ -899,14 +857,7 @@ describe("VariablesCollection", function () {
       it("stops a pending worker-state update without emitting a change", async function (t) {
         const timers = [];
         t.mock.method(window, "setTimeout", (callback) => timers.push(callback));
-        t.mock.method(
-          Date,
-          "now",
-          (
-            (values) => () =>
-              values.shift()
-          )([0, 0, 9]),
-        );
+        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 9]));
         const pending = collection.updateCollectionAsync([
           createVar("first", "1px", [0, 10], FOO_PATH, 1),
           createVar("second", "2px", [12, 22], FOO_PATH, 2),

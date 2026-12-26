@@ -313,10 +313,7 @@ describe("Color Inline rejected syntax ownership", () => {
       t.mock.method(
         editor,
         "getScopeDescriptorsForBufferPositions",
-        (
-          (values) => () =>
-            values.shift()
-        )([old, Promise.resolve([{}])]),
+        globalThis.mockResult.sequence([old, Promise.resolve([{}])]),
       );
       const marker = () => ({
         getBufferRange: () => ({ start: [0, 0] }),

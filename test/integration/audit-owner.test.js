@@ -91,13 +91,7 @@ describe("Color Inline retained services and expression ownership", () => {
     const editor = lumine.workspace.buildTextEditor();
     editor.setText("#ff0000");
     const file = require("node:path").join(lumine.getConfigDirPath(), "owned-results.css");
-    const open = t.mock.method(
-      lumine.workspace,
-      "open",
-      ((value) => () => {
-        return Promise.resolve(value);
-      })(editor),
-    );
+    const open = t.mock.method(lumine.workspace, "open", () => Promise.resolve(editor));
     try {
       globalThis.attachToDOM(view);
       view.addFileResult({
@@ -140,13 +134,7 @@ describe("Color Inline retained services and expression ownership", () => {
       const acceptedOpen = new Promise((resolve) => {
         finish = resolve;
       });
-      const open = t.mock.method(
-        lumine.workspace,
-        "open",
-        ((value) => () => {
-          return value;
-        })(acceptedOpen),
-      );
+      const open = t.mock.method(lumine.workspace, "open", () => acceptedOpen);
       const file = require("node:path").join(lumine.getConfigDirPath(), "owned-held-open.css");
       try {
         globalThis.attachToDOM(view);

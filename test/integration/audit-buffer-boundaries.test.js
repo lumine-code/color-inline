@@ -77,9 +77,7 @@ describe("Color Inline actual buffer input boundaries", () => {
     const getText = t.mock.method(
       editor,
       "getText",
-      ((value) => () => {
-        throw typeof value === "string" ? new Error(value) : value;
-      })(new RangeError("Owned getText failure")),
+      globalThis.mockResult.throw(new RangeError("Owned getText failure")),
     );
     const warning = t.mock.method(lumine.notifications, "addWarning");
     const ColorBuffer = require("../../lib/color-buffer");

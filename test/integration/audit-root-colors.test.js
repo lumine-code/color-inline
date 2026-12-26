@@ -69,9 +69,7 @@ describe("Audit of native color search results", () => {
     const open = t.mock.method(
       lumine.workspace,
       "open",
-      ((value) => () => {
-        return value;
-      })(Promise.resolve(editor)),
+      globalThis.mockResult.value(Promise.resolve(editor)),
     );
     const context = new ColorContext({ registry, scope: "css" });
     const start = lineText.indexOf("#");

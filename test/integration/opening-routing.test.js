@@ -11,11 +11,7 @@ describe("color-inline workspace views", () => {
     results = {};
     main.project = {
       initialize: t.mock.fn(async () => {}),
-      findAllColors: t.mock.fn(
-        ((value) => () => {
-          return value;
-        })(results),
-      ),
+      findAllColors: t.mock.fn(globalThis.mockResult.value(results)),
     };
   });
 

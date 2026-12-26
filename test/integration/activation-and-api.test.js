@@ -46,10 +46,8 @@ describe("Color Inline", function () {
 
     await lumine.packages.activatePackage("language-regex");
 
-    await lumine.packages.activatePackage("color-inline").then(function (pkg) {
-      colors = pkg.mainModule;
-      return (project = colors.getProject());
-    });
+    colors = (await lumine.packages.activatePackage("color-inline")).mainModule;
+    project = colors.getProject();
   });
 
   afterEach(async function () {
@@ -57,7 +55,7 @@ describe("Color Inline", function () {
     return project != null ? project.destroy() : undefined;
   });
 
-  it("instanciates a ColorProject instance", async () =>
+  it("instantiates a ColorProject instance", async () =>
     assert.notEqual(colors.getProject(), undefined));
 
   it("persists project preferences without serializing derived colour state", async function () {
@@ -120,19 +118,13 @@ describe("Color Inline", function () {
       assert.ok(!(editorElement.querySelector("color-inline-markers") instanceof HTMLElement)));
   });
 
-  describe("color-inline:project-settings", function () {
-    let item = null;
-    beforeEach(async function () {
-      lumine.commands.dispatch(workspaceElement, "color-inline:project-settings");
-
-      await conditionPromise(function () {
-        item = lumine.workspace.getActivePaneItem();
-        return item != null;
-      }, "active pane item");
-    });
-
-    return it("opens a settings view in the active pane", async () =>
-      item.matches("color-inline-color-project"));
+  it("opens project settings for the current project in the active pane", async () => {
+    const pane = lumine.workspace.getActivePane();
+    await lumine.commands.dispatch(workspaceElement, "color-inline:project-settings");
+    const item = lumine.workspace.getActivePaneItem();
+    assert.equal(lumine.workspace.getActivePane(), pane);
+    assert.equal(item?.localName, "color-inline-color-project");
+    assert.equal(item.project, project);
   });
 
   describe("editor commands", function () {
@@ -180,10 +172,8 @@ describe("Color Inline", function () {
   describe("API provider", function () {
     let service, editor;
     beforeEach(async function () {
-      await lumine.workspace.open("four-variables.styl").then(function (e) {
-        editor = e;
-        return project.colorBufferForEditor(editor);
-      });
+      editor = await lumine.workspace.open("four-variables.styl");
+      project.colorBufferForEditor(editor);
 
       service = colors.provideColorInlineProject();
 
@@ -207,18 +197,19 @@ describe("Color Inline", function () {
 
       beforeEach(async function (testContext) {
         spy = testContext.mock.fn();
-        return service.observeColorBuffers(spy);
+        const subscription = service.observeColorBuffers(spy);
+        testContext.after(() => subscription.dispose());
       });
 
       it("calls the callback for every existing color buffer", async function () {
-        assert.ok(spy.mock.callCount() > 0);
-        return assert.deepEqual(spy.mock.callCount(), 1);
+        assert.equal(spy.mock.callCount(), 1);
+        assert.equal(spy.mock.calls[0].arguments[0], project.colorBufferForEditor(editor));
       });
 
       return it("calls the callback on every new buffer creation", async function () {
-        await lumine.workspace.open("buttons.styl");
-
-        assert.deepEqual(spy.mock.callCount(), 2);
+        const opened = await lumine.workspace.open("buttons.styl");
+        assert.equal(spy.mock.callCount(), 2);
+        assert.equal(spy.mock.calls[1].arguments[0], project.colorBufferForEditor(opened));
       });
     });
   });

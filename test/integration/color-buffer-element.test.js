@@ -755,11 +755,7 @@ describe("ColorBufferElement decoration styles", function () {
       const markers = items.map((item, index) => ({
         id: index + 1,
         marker: {
-          getStartScreenPosition: testContext.mock.fn(
-            ((value) => () => {
-              return value;
-            })({ row: 10 }),
-          ),
+          getStartScreenPosition: testContext.mock.fn(globalThis.mockResult.value({ row: 10 })),
         },
       }));
       const returnValue = { row: 10 };
@@ -769,11 +765,7 @@ describe("ColorBufferElement decoration styles", function () {
           getStartScreenPosition: testContext.mock.fn(() => returnValue),
         },
       });
-      const pixelPosition = testContext.mock.fn(
-        ((value) => () => {
-          return value;
-        })({ left: 100 }),
-      );
+      const pixelPosition = testContext.mock.fn(globalThis.mockResult.value({ left: 100 }));
       element.editor = { isDestroyed: () => false };
       element.editorElement = {
         getScrollLeft: () => 5,

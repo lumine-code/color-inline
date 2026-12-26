@@ -9,20 +9,8 @@ describe("Color Inline native project root boundaries", () => {
 
   beforeEach(async (t) => {
     for (const method of ["openExternal", "openPath", "showItemInFolder", "openApplication"])
-      t.mock.method(
-        lumine.shell,
-        method,
-        ((value) => () => {
-          return value;
-        })(Promise.resolve()),
-      );
-    t.mock.method(
-      lumine.application,
-      "openWindow",
-      ((value) => () => {
-        return value;
-      })(Promise.resolve()),
-    );
+      t.mock.method(lumine.shell, method, globalThis.mockResult.value(Promise.resolve()));
+    t.mock.method(lumine.application, "openWindow", globalThis.mockResult.value(Promise.resolve()));
     root = fs.mkdtempSync(path.join(os.tmpdir(), "color-inline-boundaries-"));
     for (const directory of ["theme", "theme-old"]) fs.mkdirSync(path.join(root, directory));
     previousPaths = lumine.project.getPaths();

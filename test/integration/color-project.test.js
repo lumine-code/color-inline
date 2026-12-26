@@ -1231,9 +1231,7 @@ describe("ColorProject", function () {
         t.mock.method(
           lumine.themes.applicationDelegate,
           "invokeApp",
-          ((value) => () => {
-            return value;
-          })(Promise.resolve("#123456")),
+          globalThis.mockResult.value(Promise.resolve("#123456")),
         );
         try {
           lumine.config.set("theme.accentSource", "system");

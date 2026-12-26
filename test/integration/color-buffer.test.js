@@ -1,6 +1,7 @@
 const { checkColor } = require("../../spec/helpers/matchers");
 const { describe, beforeEach, it, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
+const path = require("node:path");
 const { registerViewProvider } = require("../../spec/helpers/view-provider");
 const { waitsForQuiet } = require("../../spec/helpers/waiters");
 const ColorBuffer = require("../../lib/color-buffer");
@@ -16,12 +17,13 @@ describe("ColorBuffer", function () {
     await lumine.packages.activatePackage("language-text");
   });
 
-  let editor, colorBuffer, colors, project;
+  let editor, colorBuffer, project;
 
-  const _sleep = async function (ms) {
-    const start = new Date();
-    return () => new Date() - start >= ms;
-  };
+  async function openColorBuffer(file) {
+    editor = await lumine.workspace.open(file);
+    colorBuffer = project.colorBufferForEditor(editor);
+    await colorBuffer.variablesAvailable();
+  }
 
   const editBuffer = function (text, options = {}) {
     if (options.start != null) {
@@ -58,15 +60,9 @@ describe("ColorBuffer", function () {
 
     lumine.config.set("color-inline.ignoredNames", ["project/vendor/**"]);
 
-    await lumine.workspace.open("four-variables.styl").then((o) => (editor = o));
-
-    await lumine.packages
-      .activatePackage("color-inline")
-      .then(function (pkg) {
-        colors = pkg.mainModule;
-        return (project = colors.getProject());
-      })
-      .catch((err) => console.error(err));
+    editor = await lumine.workspace.open("four-variables.styl");
+    const { mainModule } = await lumine.packages.activatePackage("color-inline");
+    project = mainModule.getProject();
   });
 
   afterEach(async () => (colorBuffer != null ? colorBuffer.destroy() : undefined));
@@ -154,18 +150,10 @@ describe("ColorBuffer", function () {
     });
 
     return describe("when the file is not yet saved on disk", function () {
-      beforeEach(async function () {
-        registerViewProvider();
-        await lumine.workspace.open("foo-de-fafa.styl").then(function (o) {
-          editor = o;
-          return (colorBuffer = project.colorBufferForEditor(editor));
-        });
+      beforeEach(() => openColorBuffer("foo-de-fafa.styl"));
 
-        await colorBuffer.variablesAvailable();
-      });
-
-      it("does not fails when updating the colorBuffer", async () =>
-        assert.doesNotThrow(() => colorBuffer.update()));
+      it("updates the color buffer without rejecting", async () =>
+        assert.doesNotReject(() => colorBuffer.update()));
 
       return it("adds the path to the project paths on save", async function (t) {
         t.mock.method(colorBuffer, "update");
@@ -180,73 +168,35 @@ describe("ColorBuffer", function () {
   });
 
   describe("when an editor without path is opened", function () {
-    beforeEach(async function () {
-      registerViewProvider();
-      await lumine.workspace.open().then(function (o) {
-        editor = o;
-        return (colorBuffer = project.colorBufferForEditor(editor));
-      });
+    beforeEach(() => openColorBuffer());
 
-      await colorBuffer.variablesAvailable();
-    });
+    it("updates the color buffer without rejecting", async () =>
+      assert.doesNotReject(() => colorBuffer.update()));
 
-    it("does not fails when updating the colorBuffer", async () =>
-      assert.doesNotThrow(() => colorBuffer.update()));
-
-    return describe("when the file is saved and aquires a path", function () {
-      describe("that is legible", function () {
-        beforeEach(async function (t) {
-          registerViewProvider();
-          t.mock.method(colorBuffer, "update");
-          t.mock.method(editor, "getPath", () => "new-path.styl");
-          editor.emitter.emit("did-change-path", editor.getPath());
-
-          await conditionPromise(() => colorBuffer.update.mock.callCount() > 0);
-        });
-
-        return it("adds the path to the project paths", async function () {
-          let needle;
-          return assert.ok(((needle = "new-path.styl"), project.getPaths().includes(needle)));
-        });
-      });
-
-      describe("that is not legible", function () {
-        beforeEach(async function (t) {
-          registerViewProvider();
-          t.mock.method(colorBuffer, "update");
-          t.mock.method(editor, "getPath", () => "new-path.sass");
-          editor.emitter.emit("did-change-path", editor.getPath());
-
-          await conditionPromise(() => colorBuffer.update.mock.callCount() > 0);
-        });
-
-        return it("does not add the path to the project paths", async function () {
-          let needle;
-          return assert.ok(!((needle = "new-path.styl"), project.getPaths().includes(needle)));
-        });
-      });
-
-      return describe("that is ignored", function () {
-        beforeEach(async function (t) {
-          registerViewProvider();
-          t.mock.method(colorBuffer, "update");
-          t.mock.method(editor, "getPath", () => "project/vendor/new-path.styl");
-          editor.emitter.emit("did-change-path", editor.getPath());
-
-          await conditionPromise(() => colorBuffer.update.mock.callCount() > 0);
-        });
-
-        return it("does not add the path to the project paths", async function () {
-          let needle;
-          return assert.ok(!((needle = "new-path.styl"), project.getPaths().includes(needle)));
-        });
-      });
-    });
+    for (const [file, source, ignored] of [
+      ["new-path.styl", true, false],
+      ["new-path.sass", false, false],
+      ["project/vendor/new-path.styl", true, true],
+    ]) {
+      const include = source && !ignored;
+      it(
+        (include ? "adds " : "excludes ") + file + " when a new buffer acquires a path",
+        async (t) => {
+          const update = t.mock.method(colorBuffer, "update");
+          const filename = path.join(lumine.project.getPaths()[0], file);
+          assert.equal(project.isVariablesSourcePath(filename), source);
+          assert.equal(project.isIgnoredPath(filename), ignored);
+          assert.equal(project.hasPath(filename), false);
+          editor.getBuffer().setPath(filename);
+          await conditionPromise(() => update.mock.callCount() > 0);
+          assert.equal(editor.getPath(), filename);
+          assert.equal(project.getPaths().includes(filename), include);
+        },
+      );
+    }
   });
 
-  // FIXME Using a 1s sleep seems to do nothing on Travis, it'll need
-  // a better solution.
-  describe("with rapid changes that triggers a rescan", function () {
+  describe("with rapid changes that trigger a rescan", function () {
     beforeEach(async function (t) {
       registerViewProvider();
       colorBuffer = project.colorBufferForEditor(editor);
@@ -569,14 +519,7 @@ describe("ColorBuffer", function () {
     });
 
     describe("with a buffer whose scope is not one of source files", function () {
-      beforeEach(async function () {
-        registerViewProvider();
-        await lumine.workspace.open("project/lib/main.coffee").then((o) => (editor = o));
-
-        colorBuffer = project.colorBufferForEditor(editor);
-
-        await colorBuffer.variablesAvailable();
-      });
+      beforeEach(() => openColorBuffer("project/lib/main.coffee"));
 
       return it("does not renders colors from variables", async () =>
         assert.deepEqual(colorBuffer.getColorMarkers().length, 4));
@@ -684,14 +627,7 @@ describe("ColorBuffer", function () {
   //#    ##    ##  #######     ###    ##     ## ##     ##  ######
 
   describe("with a buffer not being a variable source", function () {
-    beforeEach(async function () {
-      registerViewProvider();
-      await lumine.workspace.open("project/lib/main.coffee").then((o) => (editor = o));
-
-      colorBuffer = project.colorBufferForEditor(editor);
-
-      await colorBuffer.variablesAvailable();
-    });
+    beforeEach(() => openColorBuffer("project/lib/main.coffee"));
 
     it("knows that it is not part of the source files", async () =>
       assert.ok(!colorBuffer.isVariablesSource()));
