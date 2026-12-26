@@ -331,13 +331,34 @@ describe("ColorBufferElement", function () {
           lumine.config.set("color-inline.markerType", "dot");
         });
 
-        it("does no offset work for a vertical scroll", async function (testContext) {
+        it("does no offset work while a vertical scroll keeps the same visible rows", async function (testContext) {
           testContext.mock.method(colorBufferElement, "scheduleDotDecorationsOffsetsUpdate");
 
           editorElement.emitter.emit("did-change-scroll-top", 10);
           await new Promise((resolve) => requestAnimationFrame(resolve));
 
           assert.equal(colorBufferElement.scheduleDotDecorationsOffsetsUpdate.mock.callCount(), 0);
+        });
+
+        it("positions dots when their row first enters the viewport", async (t) => {
+          const [marker] = colorBuffer.getValidColorMarkers();
+          const { row } = marker.marker.getStartScreenPosition();
+          const decoration = colorBufferElement.decorationByMarkerId[marker.id];
+          const item = decoration.getProperties().item;
+          let visibleRow = row + 1;
+          t.mock.method(editorElement, "getFirstVisibleScreenRow", () => visibleRow);
+          t.mock.method(editorElement, "getLastVisibleScreenRow", () => visibleRow);
+          item.style.left = "-123px";
+          colorBufferElement.updateGutterDecorations();
+          assert.equal(item.style.left, "-123px");
+          visibleRow = row;
+          editorElement.emitter.emit("did-change-scroll-top", 0);
+          await waitForFrames(() => item.style.left !== "-123px");
+          assert.equal(colorBufferElement.decorationByMarkerId[marker.id], decoration);
+          const expected =
+            editorElement.pixelPositionForScreenPosition([row, Infinity]).left -
+            editorElement.getScrollLeft();
+          assert.ok(Math.abs(parseFloat(item.style.left) - expected) < 0.01);
         });
 
         it("coalesces horizontal scroll events into one offset update", async function (testContext) {
@@ -363,6 +384,10 @@ describe("ColorBufferElement", function () {
           assert.equal(update.mock.callCount(), 0);
 
           colorBufferElement.attach();
+          // Reattaching immediately places the visible marks. The next
+          // scroll must still request exactly one fresh animation frame.
+          assert.equal(update.mock.callCount(), 1);
+          update.mock.resetCalls();
           colorBufferElement.scheduleDotDecorationsOffsetsUpdate();
           await new Promise((resolve) => ownerWindow.requestAnimationFrame(resolve));
           assert.equal(update.mock.callCount(), 1);
@@ -750,7 +775,28 @@ describe("ColorBufferElement decoration styles", function () {
   });
 
   describe("::updateDotDecorationsOffsets", function () {
-    it("visits each marker once and measures each row once", function (testContext) {
+    it("keeps unchanged decorations and retires a replaced marker before reusing its id", (t) => {
+      const marker = (id) => ({ id, marker: {}, color: new Color("#abcdef") });
+      let markers = [marker(1), marker(2)];
+      const decorateMarker = t.mock.fn(() => ({ destroy: t.mock.fn() }));
+      element.editor = { isDestroyed: () => false };
+      element.editorElement = { isVisible: () => false };
+      element.colorBuffer = { getValidColorMarkers: () => markers };
+      element.gutter = { decorateMarker };
+      element.decorationByMarkerId = {};
+      element.updateGutterDecorations("dot");
+      const first = element.decorationByMarkerId[1];
+      const second = element.decorationByMarkerId[2];
+      markers = [markers[1], marker(1)];
+      element.updateGutterDecorations("dot");
+      assert.equal(first.destroy.mock.callCount(), 1);
+      assert.equal(second.destroy.mock.callCount(), 0);
+      assert.equal(element.decorationByMarkerId[2], second);
+      assert.notEqual(element.decorationByMarkerId[1], first);
+      assert.equal(decorateMarker.mock.callCount(), 3);
+    });
+
+    it("queries only visible markers and keeps their display order within each row", function (testContext) {
       const items = [{ style: {} }, { style: {} }, { style: {} }];
       const markers = items.map((item, index) => ({
         id: index + 1,
@@ -771,7 +817,23 @@ describe("ColorBufferElement decoration styles", function () {
         getScrollLeft: () => 5,
         pixelPositionForScreenPosition: pixelPosition,
       };
-      element.displayedMarkers = markers;
+      const offscreen = {
+        id: 100,
+        marker: { getStartScreenPosition: () => assert.fail("measured an offscreen marker") },
+      };
+      element.displayedMarkers = [...markers, offscreen];
+      element.gutterOrder = new Map(
+        element.displayedMarkers.map((marker, index) => [marker.id, index]),
+      );
+      element.colorBuffer = {
+        findColorMarkers({ startsInScreenRange }) {
+          assert.deepEqual(startsInScreenRange, [
+            [0, 0],
+            [20, Infinity],
+          ]);
+          return markers.toReversed();
+        },
+      };
       element.decorationByMarkerId = Object.fromEntries(
         items.map((item, index) => [index + 1, { getProperties: () => ({ item }) }]),
       );
@@ -786,6 +848,13 @@ describe("ColorBufferElement decoration styles", function () {
       assert.deepEqual(
         items.map((item) => item.style.left),
         ["95px", "109px", "123px"],
+      );
+      element.editorElement.getScrollLeft = () => 15;
+      assert.equal(element.updateDotDecorationsOffsets(0, 20), 3);
+      assert.equal(pixelPosition.mock.callCount(), 1);
+      assert.deepEqual(
+        items.map((item) => item.style.left),
+        ["85px", "99px", "113px"],
       );
     });
   });
