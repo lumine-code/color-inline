@@ -2,6 +2,7 @@ const { checkColor } = require("../../spec/helpers/matchers");
 const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
+const nodeTimers = require("node:timers");
 
 const VariablesCollection = require("../../lib/variables-collection");
 
@@ -10,6 +11,13 @@ const VariablesCollection = require("../../lib/variables-collection");
 // replaces the right bucket. The expectation is built the same way rather than
 // as a POSIX literal that could only ever match on a POSIX machine.
 const FOO_PATH = path.normalize("/path/to/foo.styl");
+
+function pauseAfterFirstVariable(t) {
+  const pending = [];
+  t.mock.method(nodeTimers, "setTimeout", (callback) => pending.push(callback));
+  t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 17]));
+  return pending;
+}
 
 describe("VariablesCollection", function () {
   let collection, changeSpy;
@@ -707,18 +715,14 @@ describe("VariablesCollection", function () {
         assert.deepEqual(collection.getVariableDependencies({ value: "shared" }), []);
       });
 
-      it("yields while restoring a collection that exceeds one frame", function (t) {
-        const frames = [];
+      it("restores a large collection across several event loop turns", function (t) {
         const content = [
           createVar("foo", "#fff", [0, 10], "/path/to/foo.styl", 1),
           createVar("bar", "foo", [12, 20], "/path/to/foo.styl", 2),
           createVar("baz", "0.5", [22, 30], "/path/to/foo.styl", 3),
         ];
 
-        t.mock.method(lumine.views, "updateDocument", (callback) => {
-          frames.push(callback);
-        });
-        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 17]));
+        const pending = pauseAfterFirstVariable(t);
 
         collection.initialized = false;
         collection.initialize(content);
@@ -726,39 +730,41 @@ describe("VariablesCollection", function () {
         assert.deepEqual(collection.length, 1);
         assert.ok(!collection.initialized);
         assert.deepEqual(content.length, 3);
-        assert.deepEqual(frames.length, 1);
+        assert.deepEqual(pending.length, 1);
 
-        Date.now.mock.mockImplementation(() => 17);
-        frames.shift()();
+        Date.now.mock.mockImplementation(globalThis.mockResult.sequence([17, 34]));
+        pending.shift()();
+        assert.equal(collection.length, 2);
+        assert.ok(!collection.initialized);
+        assert.equal(pending.length, 1);
 
+        Date.now.mock.mockImplementation(() => 34);
+        pending.shift()();
         assert.deepEqual(collection.length, 3);
         assert.ok(collection.initialized);
+        assert.equal(pending.length, 0);
       });
     });
 
     describe("::evaluateVariables", function () {
-      it("yields while reevaluating stable variables that exceed one frame", function (t) {
-        const frames = [];
+      it("yields while reevaluating stable variables that exceed one batch", function (t) {
         collection.addMany([
           createVar("foo", "#fff", [0, 10], "/path/to/foo.styl", 1),
           createVar("bar", "#000", [12, 22], "/path/to/foo.styl", 2),
           createVar("baz", "#abc", [24, 34], "/path/to/foo.styl", 3),
         ]);
-        t.mock.method(lumine.views, "updateDocument", (callback) => {
-          frames.push(callback);
-        });
-        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 17]));
+        const pending = pauseAfterFirstVariable(t);
         t.mock.method(collection, "evaluateVariableColor", () => {});
         const complete = t.mock.fn();
 
         collection.evaluateVariables(collection.getVariables(), complete);
 
         assert.deepEqual(collection.evaluateVariableColor.mock.callCount(), 1);
-        assert.deepEqual(frames.length, 1);
+        assert.deepEqual(pending.length, 1);
         assert.equal(complete.mock.callCount(), 0);
 
         Date.now.mock.mockImplementation(() => 17);
-        frames.shift()();
+        pending.shift()();
 
         assert.deepEqual(collection.evaluateVariableColor.mock.callCount(), 3);
         globalThis.assertCalledWith(complete, []);
@@ -766,10 +772,22 @@ describe("VariablesCollection", function () {
     });
 
     describe("::dispose", function () {
+      it("lets a caller cancel a queued batch without disposing the collection", async function (t) {
+        const clock = t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 17]));
+        const subscription = collection.initialize([
+          createVar("first", "1px", [0, 10], FOO_PATH, 1),
+          createVar("second", "2px", [12, 22], FOO_PATH, 2),
+        ]);
+        clock.mock.restore();
+        subscription.dispose();
+        subscription.dispose();
+        await new Promise((resolve) => nodeTimers.setTimeout(resolve, 0));
+        assert.equal(collection.length, 1);
+        assert.equal(collection.disposed, false);
+      });
+
       it("stops restoration after its collection has been disposed", function (t) {
-        const frames = [];
-        t.mock.method(lumine.views, "updateDocument", (callback) => frames.push(callback));
-        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 17]));
+        const pending = pauseAfterFirstVariable(t);
         collection.initialized = false;
         const initialized = t.mock.fn();
         collection.onceInitialized(initialized);
@@ -778,10 +796,10 @@ describe("VariablesCollection", function () {
           createVar("second", "2px", [12, 22], FOO_PATH, 2),
         ]);
         assert.deepEqual(collection.length, 1);
-        assert.deepEqual(frames.length, 1);
+        assert.deepEqual(pending.length, 1);
 
         collection.dispose();
-        frames.shift()();
+        pending.shift()();
 
         assert.deepEqual(collection.length, 1);
         assert.equal(initialized.mock.callCount(), 0);
@@ -792,9 +810,7 @@ describe("VariablesCollection", function () {
           createVar("first", "1px", [0, 10], FOO_PATH, 1),
           createVar("second", "2px", [12, 22], FOO_PATH, 2),
         ]);
-        const frames = [];
-        t.mock.method(lumine.views, "updateDocument", (callback) => frames.push(callback));
-        t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 0, 17]));
+        const pending = pauseAfterFirstVariable(t);
         t.mock.method(collection, "evaluateVariableColor", (variable) => {
           variable.isColor = true;
         });
@@ -802,10 +818,10 @@ describe("VariablesCollection", function () {
         const complete = t.mock.fn();
         collection.evaluateVariables(collection.getVariables(), complete);
         assert.deepEqual(collection.evaluateVariableColor.mock.callCount(), 1);
-        assert.deepEqual(frames.length, 1);
+        assert.deepEqual(pending.length, 1);
 
         collection.dispose();
-        frames.shift()();
+        pending.shift()();
 
         assert.deepEqual(collection.evaluateVariableColor.mock.callCount(), 1);
         assert.equal(collection.updateColorVariablesExpression.mock.callCount(), 0);

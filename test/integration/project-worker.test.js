@@ -48,6 +48,22 @@ describe("Color Inline project worker", () => {
     assert.deepEqual(result.variables[0].color, [255, 255, 255, 1]);
   });
 
+  it("restores a large project snapshot in a Task without a renderer", async () => {
+    const content = Array.from({ length: 25000 }, (_, line) => ({
+      name: `size${line}`,
+      value: "1px",
+      path: "theme.styl",
+      line,
+      range: [line * 20, line * 20 + 16],
+    }));
+    const result = await scanner.scanProject([], registry, { state: { content } });
+
+    assert.notEqual(result.workerPid, process.pid);
+    assert.equal(result.preEvaluated, true);
+    assert.equal(result.variables.length, content.length);
+    assert.deepEqual(result.variables.at(-1), content.at(-1));
+  });
+
   it("returns removed source paths with the complete evaluated snapshot", async () => {
     const filePath = path.join(__dirname, "../../spec", "fixtures", "missing-source.styl");
     const result = await scanner.scanProject([[filePath, "styl"]], registry, {
