@@ -1,327 +1,153 @@
-const { checkComponents, checkColor } = require("../../spec/helpers/matchers");
-const { describe, beforeEach, it } = require("node:test");
+"use strict";
+
+const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-
-function isCloseTo(actual, expected, precision = 2) {
-  if (actual === null || expected === null) throw new TypeError("Expected numbers");
-  if (Math.abs(expected) === Infinity) return actual === expected;
-  const scale = 10 ** (precision + 1);
-  return Math.round(Math.abs(expected - actual) * scale) <= (10 ** -precision / 2) * scale;
-}
-
+const { checkComponents, checkColor } = require("../../spec/helpers/matchers");
 const Color = require("../../lib/color");
 
-describe("Color", function () {
-  let color;
+const sample = () => new Color("#66ff6933");
 
-  beforeEach(() => (color = new Color("#66ff6933")));
-
-  describe("created with separated components", () =>
-    it("creates the color with the provided components", () =>
-      checkColor(new Color(255, 127, 64, 0.5), 255, 127, 64, 0.5)));
-
-  it("copies another color without assigning its computed properties", function () {
-    color.variables = ["accent"];
-
-    const copy = new Color(color);
-
-    checkColor(copy, color.red, color.green, color.blue, color.alpha);
+describe("Color", () => {
+  it("accepts separate RGBA components", () =>
+    checkColor(new Color(255, 127, 64, 0.5), 255, 127, 64, 0.5));
+  it("copies a color with its variable references", () => {
+    const source = sample();
+    source.variables = ["accent"];
+    const copy = new Color(source);
+    assert.deepEqual(copy.rgba, source.rgba);
     assert.deepEqual(copy.variables, ["accent"]);
   });
+  it("reads a six-digit RGB value", () =>
+    assert.deepEqual(new Color("#ff6933").rgba, [255, 105, 51, 1]));
+  it("reads an eight-digit ARGB value", () => assert.deepEqual(sample().rgba, [255, 105, 51, 0.4]));
+  it("resolves SVG names", () => checkColor(new Color("orange"), "#ffa500"));
 
-  describe("created with a hexa rgb string", () =>
-    it("creates the color with the provided components", () =>
-      checkColor(new Color("#ff6933"), 255, 105, 51, 1)));
-
-  describe("created with a hexa argb string", () =>
-    it("creates the color with the provided components", () =>
-      checkColor(new Color("#66ff6933"), 255, 105, 51, 0.4)));
-
-  describe("created with the name of a svg color", () =>
-    it("creates the color using its name", () => checkColor(new Color("orange"), "#ffa500")));
-
-  describe("::isValid", function () {
-    it("returns true when all the color components are valid", () =>
-      assert.equal(new Color().isValid(), true));
-
-    it("returns false when one component is NaN", function () {
-      assert.equal(new Color(NaN, 0, 0, 1).isValid(), false);
-      assert.equal(new Color(0, NaN, 0, 1).isValid(), false);
-      assert.equal(new Color(0, 0, NaN, 1).isValid(), false);
-      return assert.equal(new Color(0, 0, 1, NaN).isValid(), false);
-    });
-
-    return it("returns false when the color has the invalid flag", function () {
-      color = new Color();
-      color.invalid = true;
-      return assert.equal(color.isValid(), false);
-    });
+  it("starts with valid components", () => assert.equal(new Color().isValid(), true));
+  it("rejects NaN in any component", () => {
+    for (let channel = 0; channel < 4; channel++) {
+      const values = [0, 0, 1, 1];
+      values[channel] = NaN;
+      assert.equal(new Color(...values).isValid(), false);
+    }
+  });
+  it("respects the invalid flag", () => {
+    const color = new Color();
+    color.invalid = true;
+    assert.equal(color.isValid(), false);
+  });
+  it("recognizes a literal", () => assert.ok(new Color("orange").isLiteral()));
+  it("recognizes a variable reference", () => {
+    const color = new Color(0, 0, 0, 1);
+    color.variables = ["foo"];
+    assert.equal(color.isLiteral(), false);
   });
 
-  describe("::isLiteral", function () {
-    it("returns true when the color does not rely on variables", () =>
-      assert.ok(new Color("orange").isLiteral()));
-
-    return it("returns false when the color does rely on variables", function () {
-      color = new Color(0, 0, 0, 1);
-      color.variables = ["foo"];
-
-      return assert.ok(!color.isLiteral());
+  // Read the same translucent color in each space, then replace its channels.
+  // Three-channel setters preserve the original alpha.
+  for (const [space, expected, input, rgba] of [
+    ["rgb", [255, 105, 51], [1, 2, 3], [1, 2, 3, 0.4]],
+    ["rgba", [255, 105, 51, 0.4], [1, 2, 3, 0.7], [1, 2, 3, 0.7]],
+    ["argb", [0.4, 255, 105, 51], [0.7, 1, 2, 3], [1, 2, 3, 0.7]],
+    ["hsv", [16, 80, 100], [200, 50, 50], [64, 106, 128, 0.4]],
+    ["hsva", [16, 80, 100, 0.4], [200, 50, 50, 0.7], [64, 106, 128, 0.7]],
+    ["hcg", [16, 80, 100], [200, 50, 50], [64, 149, 191, 0.4]],
+    ["hcga", [16, 80, 100, 0.4], [200, 50, 50, 0.7], [64, 149, 191, 0.7]],
+    ["hsl", [16, 100, 60], [200, 50, 50], [64, 149, 191, 0.4]],
+    ["hsla", [16, 100, 60, 0.4], [200, 50, 50, 0.7], [64, 149, 191, 0.7]],
+    ["hwb", [16, 20, 0], [210, 40, 40], [102, 128, 153, 0.4]],
+    ["hwba", [16, 20, 0, 0.4], [210, 40, 40, 0.7], [102, 128, 153, 0.7]],
+  ]) {
+    it(`reads ${space} channels`, () => {
+      const values = sample()[space];
+      if (space.includes("rgb")) assert.deepEqual(values, expected);
+      else {
+        checkComponents(values, expected);
+        if (expected.length === 4) assert.equal(values[3], expected[3]);
+      }
     });
+    it(`sets ${space} channels`, () => {
+      const color = sample();
+      color[space] = input.slice();
+      checkColor(color, ...rgba);
+      assert.equal(color.alpha, rgba[3]);
+    });
+  }
+
+  for (const [format, expected, input, alpha] of [
+    ["hex", "ff6933", "00ff00", 0.4],
+    ["hexARGB", "66ff6933", "ff00ff00", 1],
+  ]) {
+    it(`returns ${format} digits`, () => assert.equal(sample()[format], expected));
+    it(`sets ${format} digits`, () => {
+      const color = sample();
+      color[format] = input;
+      assert.deepEqual(color.rgba, [0, 255, 0, alpha]);
+    });
+  }
+
+  for (const [index, component] of ["hue", "saturation", "lightness"].entries()) {
+    it(`reads ${component} from HSL`, () => {
+      const color = sample();
+      assert.equal(color[component], color.hsl[index]);
+    });
+    it(`changes only ${component} in HSL`, () => {
+      const color = sample();
+      color[component] = 20;
+      const expected = [16, 100, 60];
+      expected[index] = 20;
+      checkComponents(color.hsl, expected);
+      assert.equal(color.alpha, 0.4);
+    });
+  }
+
+  it("converts orange to fractional CMYK", () => {
+    checkComponents(new Color("#ff7f00").cmyk, [0, 128 / 255, 1, 0], 6);
+  });
+  it("sets CMYK channels", () => {
+    const color = sample();
+    color.alpha = 1;
+    color.cmyk = [0, 0.5, 1, 0];
+    checkColor(color, "#ff7f00");
+  });
+  it("clones the current components into a separate instance", () => {
+    const color = sample(),
+      copy = color.clone();
+    assert.notEqual(copy, color);
+    assert.deepEqual(copy.rgba, color.rgba);
   });
 
-  describe("::rgb", function () {
-    it("returns an array with the color components", () =>
-      checkComponents(color.rgb, [color.red, color.green, color.blue]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.rgb = [1, 2, 3];
-
-      return checkColor(color, 1, 2, 3, 0.4);
-    });
+  it("emits rgba() for translucent colors", () =>
+    assert.equal(sample().toCSS(), "rgba(255,105,51,0.4)"));
+  it("emits rgb() for opaque colors", () => {
+    const color = sample();
+    color.alpha = 1;
+    assert.equal(color.toCSS(), "rgb(255,105,51)");
   });
-
-  describe("::rgba", function () {
-    it("returns an array with the color and alpha components", () =>
-      checkComponents(color.rgba, [color.red, color.green, color.blue, color.alpha]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.rgba = [1, 2, 3, 0.7];
-
-      return checkColor(color, 1, 2, 3, 0.7);
-    });
+  it("expands a CSS color name to rgb()", () =>
+    assert.equal(new Color("orange").toCSS(), "rgb(255,165,0)"));
+  it("interpolates halfway from red to blue", () => {
+    checkColor(new Color("#ff0000").interpolate(new Color("#0000ff"), 0.5), "#7f007f");
   });
-
-  describe("::argb", function () {
-    it("returns an array with the alpha and color components", () =>
-      checkComponents(color.argb, [color.alpha, color.red, color.green, color.blue]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.argb = [0.7, 1, 2, 3];
-
-      return checkColor(color, 1, 2, 3, 0.7);
-    });
+  it("applies a custom blend function", () => {
+    checkColor(
+      new Color("#ff0000").blend(new Color("#0000ff"), (a, b) => a / 2 + b / 2),
+      "#800080",
+    );
   });
-
-  describe("::hsv", function () {
-    it("returns an array with the hue, saturation and value components", () =>
-      checkComponents(color.hsv, [16, 80, 100]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.hsv = [200, 50, 50];
-
-      return checkColor(color, 64, 106, 128, 0.4);
-    });
+  it("replaces alpha on a copy", () => {
+    const color = sample();
+    for (const alpha of [1, 0.7, 0.1]) checkColor(color.transparentize(alpha), 255, 105, 51, alpha);
+    assert.equal(color.alpha, 0.4);
   });
-
-  describe("::hsva", function () {
-    it("returns an array with the hue, saturation, value and alpha components", () =>
-      checkComponents(color.hsva, [16, 80, 100, 0.4]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.hsva = [200, 50, 50, 0.7];
-
-      return checkColor(color, 64, 106, 128, 0.7);
-    });
+  it("keeps an opaque foreground", () =>
+    checkColor(new Color(255, 105, 51).over(new Color("#000000")), 255, 105, 51, 1));
+  it("composites over a solid backdrop", () => {
+    checkColor(new Color(0, 0, 0, 0.5).over(new Color("#ffffff")), 128, 128, 128, 1);
+    checkColor(new Color(255, 255, 255, 0.25).over(new Color("#000000")), 64, 64, 64, 1);
   });
-
-  describe("::hcg", function () {
-    it("returns an array with the hue, chroma and gray components", () =>
-      checkComponents(color.hcg, [16, 80, 100]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.hcg = [200, 50, 50];
-
-      return checkColor(color, 64, 149, 191, 0.4);
-    });
-  });
-
-  describe("::hcga", function () {
-    it("returns an array with the hue, chroma, gray and alpha components", () =>
-      checkComponents(color.hcga, [16, 80, 100, 0.4]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.hcga = [200, 50, 50, 0.7];
-
-      return checkColor(color, 64, 149, 191, 0.7);
-    });
-  });
-
-  describe("::hsl", function () {
-    it("returns an array with the hue, saturation and luminosity components", () =>
-      checkComponents(color.hsl, [16, 100, 60]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.hsl = [200, 50, 50];
-
-      return checkColor(color, 64, 149, 191, 0.4);
-    });
-  });
-
-  describe("::hsla", function () {
-    it("returns an array with the hue, saturation, luminosity and alpha components", () =>
-      checkComponents(color.hsla, [16, 100, 60, 0.4]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.hsla = [200, 50, 50, 0.7];
-
-      return checkColor(color, 64, 149, 191, 0.7);
-    });
-  });
-
-  describe("::hwb", function () {
-    it("returns an array with the hue, whiteness and blackness components", () =>
-      checkComponents(color.hwb, [16, 20, 0]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.hwb = [210, 40, 40];
-
-      return checkColor(color, 102, 128, 153, 0.4);
-    });
-  });
-
-  describe("::hwba", function () {
-    it("returns an array with the hue, whiteness, blackness and alpha components", () =>
-      checkComponents(color.hwba, [16, 20, 0, 0.4]));
-
-    return it("sets the color components based on the passed-in values", function () {
-      color.hwba = [210, 40, 40, 0.7];
-
-      return checkColor(color, 102, 128, 153, 0.7);
-    });
-  });
-
-  describe("::hex", function () {
-    it("returns the color as a hexadecimal string", () => assert.deepEqual(color.hex, "ff6933"));
-
-    return it("parses the string and sets the color components accordingly", function () {
-      color.hex = "00ff00";
-
-      return checkColor(color, 0, 255, 0, 0.4);
-    });
-  });
-
-  describe("::hexARGB", function () {
-    it("returns the color component as a hexadecimal string", () =>
-      assert.deepEqual(color.hexARGB, "66ff6933"));
-
-    return it("parses the string and sets the color components accordingly", function () {
-      color.hexARGB = "ff00ff00";
-
-      return checkColor(color, 0, 255, 0, 1);
-    });
-  });
-
-  describe("::hue", function () {
-    it("returns the hue component", () => assert.deepEqual(color.hue, color.hsl[0]));
-
-    return it("sets the hue component", function () {
-      color.hue = 20;
-
-      return checkComponents(color.hsl, [20, 100, 60]);
-    });
-  });
-
-  describe("::saturation", function () {
-    it("returns the saturation component", () => assert.deepEqual(color.saturation, color.hsl[1]));
-
-    return it("sets the saturation component", function () {
-      color.saturation = 20;
-
-      return checkComponents(color.hsl, [16, 20, 60]);
-    });
-  });
-
-  describe("::lightness", function () {
-    it("returns the lightness component", () => assert.deepEqual(color.lightness, color.hsl[2]));
-
-    return it("sets the lightness component", function () {
-      color.lightness = 20;
-
-      return checkComponents(color.hsl, [16, 100, 20]);
-    });
-  });
-
-  describe("::cmyk", function () {
-    it("returns an array with the color in CMYK color space", function () {
-      color = new Color("#FF7F00");
-
-      return checkComponents(color.cmyk, [0, 0.5, 1, 0]);
-    });
-
-    return it("sets the color components using cmyk values", function () {
-      color.alpha = 1;
-      color.cmyk = [0, 0.5, 1, 0];
-
-      return checkColor(color, "#FF7F00");
-    });
-  });
-
-  describe("::clone", () =>
-    it("returns a copy of the current color", function () {
-      checkColor(color.clone(), color);
-      return assert.notEqual(color.clone(), color);
-    }));
-
-  describe("::toCSS", function () {
-    describe("when the color alpha channel is not 1", () =>
-      it("returns the color as a rgba() color", () =>
-        assert.deepEqual(color.toCSS(), "rgba(255,105,51,0.4)")));
-
-    describe("when the color alpha channel is 1", () =>
-      it("returns the color as a rgb() color", function () {
-        color.alpha = 1;
-        return assert.deepEqual(color.toCSS(), "rgb(255,105,51)");
-      }));
-
-    return describe("when the color have a CSS name", () =>
-      it("only returns the color name", function () {
-        color = new Color("orange");
-        return assert.deepEqual(color.toCSS(), "rgb(255,165,0)");
-      }));
-  });
-
-  describe("::interpolate", () =>
-    it("blends the passed-in color linearly based on the passed-in ratio", function () {
-      const colorA = new Color("#ff0000");
-      const colorB = new Color("#0000ff");
-      const colorC = colorA.interpolate(colorB, 0.5);
-
-      return checkColor(colorC, "#7f007f");
-    }));
-
-  describe("::blend", () =>
-    it("blends the passed-in color based on the passed-in blend function", function () {
-      const colorA = new Color("#ff0000");
-      const colorB = new Color("#0000ff");
-      const colorC = colorA.blend(colorB, (a, b) => a / 2 + b / 2);
-
-      return checkColor(colorC, "#800080");
-    }));
-
-  describe("::transparentize", () =>
-    it("returns a new color whose alpha is the passed-in value", function () {
-      checkColor(color.transparentize(1), 255, 105, 51, 1);
-      checkColor(color.transparentize(0.7), 255, 105, 51, 0.7);
-      return checkColor(color.transparentize(0.1), 255, 105, 51, 0.1);
-    }));
-
-  describe("::over", function () {
-    it("returns the color itself when it is opaque", () =>
-      checkColor(new Color(255, 105, 51).over(new Color("#000000")), 255, 105, 51, 1));
-
-    it("composites the color over the passed-in one", function () {
-      checkColor(new Color(0, 0, 0, 0.5).over(new Color("#ffffff")), 128, 128, 128, 1);
-      return checkColor(new Color(255, 255, 255, 0.25).over(new Color("#000000")), 64, 64, 64, 1);
-    });
-
-    it("keeps the transparency the backdrop has of its own", () =>
-      checkColor(new Color(0, 0, 0, 0.5).over(new Color(255, 255, 255, 0.5)), 85, 85, 85, 0.75));
-
-    it("returns a copy of the color when there is no backdrop", () =>
-      checkColor(new Color(255, 105, 51, 0.1).over(null), 255, 105, 51, 0.1));
-  });
-
-  return describe("::luma", () =>
-    it("returns the luma value of the color", () => assert.ok(isCloseTo(color.luma, 0.31, 1))));
+  it("retains the backdrop's transparency", () =>
+    checkColor(new Color(0, 0, 0, 0.5).over(new Color(255, 255, 255, 0.5)), 85, 85, 85, 0.75));
+  it("keeps the input when there is no backdrop", () =>
+    checkColor(new Color(255, 105, 51, 0.1).over(null), 255, 105, 51, 0.1));
+  it("computes relative luma", () => assert.ok(Math.abs(sample().luma - 0.31602) < 0.00001));
 });
