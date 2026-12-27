@@ -58,9 +58,16 @@ it("scans a full path list without searching the same array once per path", asyn
   assert.deepEqual(await project.reloadVariablesForPaths(expected), expected);
 });
 
-it("preserves bucket order and removes each declaration only once for repeated paths", () => {
+function emptyCollection() {
   const collection = Object.create(VariablesCollection.prototype);
   collection.reset();
+  collection.updateDependencies = (changes) => changes;
+  collection.emitChangeEvent = (changes) => changes;
+  return collection;
+}
+
+it("preserves bucket order and removes each declaration only once for repeated paths", () => {
+  const collection = emptyCollection();
   const a = { name: "red", path: "a.css" };
   const b = { name: "blue", path: "b.css" };
   const c = { name: "green", path: "a.css" };
@@ -72,10 +79,7 @@ it("preserves bucket order and removes each declaration only once for repeated p
 });
 
 it("removes duplicate names in bulk without dropping another root's definitions", () => {
-  const collection = Object.create(VariablesCollection.prototype);
-  collection.reset();
-  collection.updateDependencies = (changes) => changes;
-  collection.emitChangeEvent = (changes) => changes;
+  const collection = emptyCollection();
   const keep = { name: "shade", path: "other/keep.css" };
   const first = { name: "shade", path: "project/first.css" };
   const second = { name: "shade", path: "project/second.css" };
@@ -87,4 +91,70 @@ it("removes duplicate names in bulk without dropping another root's definitions"
   assert.equal(collection.variableNameCounts.get("shade"), 1);
   assert.equal(collection.getVariableByName("shade"), keep);
   assert.deepEqual(collection.getVariablesForPath(first.path), []);
+});
+
+it("keeps a moved declaration's identity when the next edit changes its length", () => {
+  const collection = emptyCollection();
+  const declaration = {
+    name: "spacing",
+    value: "10px",
+    line: 1,
+    range: [8, 23],
+    path: "layout.styl",
+  };
+  collection.add({ ...declaration });
+  const first = collection.getVariableByName("spacing");
+
+  collection.add({ ...declaration, line: 6, range: [58, 73] });
+  assert.equal(first.line, 6);
+  collection.add({ ...declaration, line: 6, range: [58, 74], value: "120px" });
+  assert.equal(collection.getVariableByName("spacing"), first);
+  assert.equal(first.value, "120px");
+  assert.equal(collection.length, 1);
+});
+
+it("indexes aliases with ordinary method names and retires empty path buckets", async () => {
+  const collection = emptyCollection();
+  const file = "palette.styl";
+  const entries = ["constructor", "toString"].flatMap((key, i) => [
+    { name: key, value: "3px", path: file, line: 2 * i, range: [20 * i, 20 * i + 8] },
+    {
+      name: "accent" + i,
+      value: key,
+      path: file,
+      line: 2 * i + 1,
+      range: [20 * i + 9, 20 * i + 18],
+    },
+  ]);
+  await collection.updateCollectionAsync(entries, [file], { preEvaluated: true });
+  assert.deepEqual(collection.dependencyGraph, { constructor: ["accent0"], toString: ["accent1"] });
+  await collection.updateCollectionAsync([], [file], { preEvaluated: true });
+  assert.equal(collection.variablesByPathAndName.size, 0);
+  assert.deepEqual(Object.keys(collection.variablesByPath), []);
+  assert.deepEqual(collection.dependencyGraph, {});
+});
+
+it("preserves precedence and a single alias across a large partial removal", async () => {
+  const collection = emptyCollection();
+  const base = { name: "accent", value: "1px", path: "theme.styl", line: 1, range: [0, 12] };
+  const aliases = Array.from({ length: 500 }, (_, i) => ({
+    name: "tone",
+    value: "accent",
+    path: "file-" + i + ".styl",
+    line: 1,
+    range: [1, 14],
+  }));
+  const entries = [base, ...aliases];
+  await collection.updateCollectionAsync(entries, undefined, { preEvaluated: true });
+  const survivors = collection.getVariablesForPaths([aliases[9].path, aliases[118].path]);
+  collection.deleteVariablesForPaths(
+    aliases.filter((_, i) => i !== 9 && i !== 118).map((v) => v.path),
+  );
+  assert.deepEqual(collection.getVariables().slice(1), survivors);
+  assert.equal(collection.getVariableByName("tone"), survivors[1]);
+  assert.equal(collection.variablesByPathAndName.size, 3);
+  assert.deepEqual(collection.dependencyGraph.accent, ["tone"]);
+  collection.deleteVariablesForPaths(survivors.map((v) => v.path));
+  assert.deepEqual(collection.dependencyGraph, {});
+  assert.deepEqual(collection.variableNames, ["accent"]);
 });
