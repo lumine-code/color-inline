@@ -29,14 +29,6 @@ describe("VariablesCollection", function () {
       return collection.onDidChange(changeSpy);
     });
 
-    //#       ###    ########  ########
-    //#      ## ##   ##     ## ##     ##
-    //#     ##   ##  ##     ## ##     ##
-    //#    ##     ## ##     ## ##     ##
-    //#    ######### ##     ## ##     ##
-    //#    ##     ## ##     ## ##     ##
-    //#    ##     ## ########  ########
-
     describe("::addMany", function () {
       beforeEach(() =>
         collection.addMany([
@@ -275,14 +267,6 @@ describe("VariablesCollection", function () {
       });
     });
 
-    //#    ########  ######## ##     ##  #######  ##     ## ########
-    //#    ##     ## ##       ###   ### ##     ## ##     ## ##
-    //#    ##     ## ##       #### #### ##     ## ##     ## ##
-    //#    ########  ######   ## ### ## ##     ## ##     ## ######
-    //#    ##   ##   ##       ##     ## ##     ##  ##   ##  ##
-    //#    ##    ##  ##       ##     ## ##     ##   ## ##   ##
-    //#    ##     ## ######## ##     ##  #######     ###    ########
-
     describe("::removeMany", function () {
       beforeEach(() =>
         collection.addMany([
@@ -358,14 +342,6 @@ describe("VariablesCollection", function () {
           }));
       });
     });
-
-    //#    ##     ## ########  ########     ###    ######## ########
-    //#    ##     ## ##     ## ##     ##   ## ##      ##    ##
-    //#    ##     ## ##     ## ##     ##  ##   ##     ##    ##
-    //#    ##     ## ########  ##     ## ##     ##    ##    ######
-    //#    ##     ## ##        ##     ## #########    ##    ##
-    //#    ##     ## ##        ##     ## ##     ##    ##    ##
-    //#     #######  ##        ########  ##     ##    ##    ########
 
     describe("::updatePathCollection", function () {
       beforeEach(() =>
@@ -623,46 +599,36 @@ describe("VariablesCollection", function () {
         assert.equal(changeSpy.mock.callCount(), 0);
       });
 
-      it("finishes reference cleanup when a competing deletion interrupts a yielded removal", function () {
-        collection.addMany([
-          createVar("first", "#f00", [0, 10], FOO_PATH, 1),
-          createVar("second", "#00f", [12, 22], FOO_PATH, 2),
-        ]);
-        const steps = collection.updateCollectionSteps([], [FOO_PATH], true);
-        steps.next(); // Group the requested path.
-        steps.next(); // Find the first retired declaration.
-        steps.next(); // Find the second retired declaration.
-        steps.next(); // Remove the first declaration's indexes, then yield.
+      for (const action of ["delete", "reset"]) {
+        it(`keeps newer declarations when a ${action} interrupts a worker update`, async (t) => {
+          collection.addMany([
+            createVar("first", "#f00", [0, 10], FOO_PATH, 1),
+            createVar("second", "#00f", [12, 22], FOO_PATH, 2),
+          ]);
+          const timers = [];
+          t.mock.method(window, "setTimeout", (callback) => timers.push(callback));
+          const clock = t.mock.method(Date, "now", globalThis.mockResult.sequence([0, 9]));
+          const pending = collection.updateCollectionAsync([], [FOO_PATH], { preEvaluated: true });
+          assert.equal(timers.length, 1);
+          clock.mock.mockImplementation(() => 9);
 
-        collection.deleteVariablesForPaths([FOO_PATH]);
-        steps.return();
-
-        assert.deepEqual(collection.getVariables(), []);
-        assert.deepEqual(collection.getVariablesForPath(FOO_PATH), []);
-        assert.deepEqual(collection.variableNames, []);
-        assert.deepEqual(collection.variableNameCounts.size, 0);
-        assert.deepEqual(collection.variablesByName.size, 0);
-        collection.add(createVar("first", "#0f0", [0, 10], FOO_PATH, 1));
-        assert.deepEqual(collection.getVariablesForPath(FOO_PATH).length, 1);
-        checkColor(collection.getVariableByName("first").color, "#0f0");
-      });
-
-      it("keeps a reset collection intact when an obsolete removal is cancelled", function () {
-        collection.add(createVar("first", "#f00", [0, 10], FOO_PATH, 1));
-        const steps = collection.updateCollectionSteps([], [FOO_PATH], true);
-        steps.next();
-        steps.next();
-        steps.next();
-        collection.reset();
-        collection.add(createVar("first", "#0f0", [0, 10], FOO_PATH, 1));
-
-        steps.return();
-
-        assert.deepEqual(collection.getVariablesForPath(FOO_PATH).length, 1);
-        assert.deepEqual(collection.variableNames, ["first"]);
-        assert.deepEqual(collection.variableNameCounts.get("first"), 1);
-        checkColor(collection.getVariableByName("first").color, "#0f0");
-      });
+          if (action === "delete") collection.deleteVariablesForPaths([FOO_PATH]);
+          else collection.reset();
+          assert.deepEqual(collection.getVariables(), []);
+          assert.deepEqual(collection.getVariablesForPath(FOO_PATH), []);
+          assert.equal(collection.variableNameCounts.size, 0);
+          assert.equal(collection.variablesByName.size, 0);
+          collection.add(createVar("first", "#0f0", [0, 10], FOO_PATH, 1));
+          const events = changeSpy.mock.callCount();
+          timers.shift()();
+          assert.equal(await pending, null);
+          assert.equal(changeSpy.mock.callCount(), events);
+          assert.equal(collection.getVariablesForPath(FOO_PATH).length, 1);
+          assert.deepEqual(collection.variableNames, ["first"]);
+          assert.equal(collection.variableNameCounts.get("first"), 1);
+          checkColor(collection.getVariableByName("first").color, "#0f0");
+        });
+      }
 
       it("mirrors worker colors and references without reevaluating or replacing variables", async function (t) {
         collection.addMany([
@@ -712,14 +678,6 @@ describe("VariablesCollection", function () {
         assert.equal(collection.evaluateVariableColor.mock.callCount(), 0);
       });
     });
-
-    //#    ########  ########  ######  ########  #######  ########  ########
-    //#    ##     ## ##       ##    ##    ##    ##     ## ##     ## ##
-    //#    ##     ## ##       ##          ##    ##     ## ##     ## ##
-    //#    ########  ######    ######     ##    ##     ## ########  ######
-    //#    ##   ##   ##             ##    ##    ##     ## ##   ##   ##
-    //#    ##    ##  ##       ##    ##    ##    ##     ## ##    ##  ##
-    //#    ##     ## ########  ######     ##     #######  ##     ## ########
 
     describe("::initialize", function () {
       it("restores dependency references without scanning the growing name array", function (t) {

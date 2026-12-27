@@ -45,6 +45,25 @@ describe("live color project sources", () => {
 
   const namesAt = (filePath) => project.getVariablesForPath(filePath).map(({ name }) => name);
 
+  it("keeps local color evaluation out of the published project registry", async (t) => {
+    const colors = await open(source(":root { --ink: #123; } body { color: var(--ink); }"));
+    await project.reloadVariablesForPath(file, colors);
+    assert.deepEqual(namesAt(file), ["var(--ink)"]);
+    const declarations = await colors.scanBufferForVariables();
+    assert.ok(declarations.length);
+    const registry = project.getColorExpressionsRegistry();
+    const variable = "color-inline:variables";
+    const original = registry.getExpression(variable);
+    assert.ok(original);
+    const updated = [];
+    const subscription = registry.onDidUpdateExpressions(({ name }) => updated.push(name));
+    t.after(() => subscription.dispose());
+    const results = await colors.scanBufferForColors({ variables: declarations });
+    assert.ok(results.length > 0);
+    assert.equal(registry.getExpression(variable), original);
+    assert.ok(!updated.includes(variable));
+  });
+
   it("uses the exact path index and still finds an explicitly created detached color buffer", async (t) => {
     const openColors = await open(source(":root { --open: #123; }"));
     const detachedPath = path.join(lumine.getConfigDirPath(), "detached-color-source.css");

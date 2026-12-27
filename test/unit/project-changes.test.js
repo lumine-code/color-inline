@@ -158,3 +158,142 @@ it("preserves precedence and a single alias across a large partial removal", asy
   assert.deepEqual(collection.dependencyGraph, {});
   assert.deepEqual(collection.variableNames, ["accent"]);
 });
+
+function declarations(value, total = 80) {
+  return Array.from({ length: total }, (_, line) => ({
+    name: "color" + line,
+    value,
+    path: "theme.styl",
+    line,
+    range: [line * 20, line * 20 + 10],
+  }));
+}
+
+for (const preEvaluated of [true, false]) {
+  const source = preEvaluated ? "worker" : "open buffer";
+  it(`exposes one complete ${source} palette while updating, removing and retrying`, async () => {
+    const paths = ["theme.styl"];
+    const reference = emptyCollection();
+    const collection = emptyCollection();
+    const options = { preEvaluated };
+    for (const [value, status] of [
+      ["1px", "created"],
+      ["2px", "updated"],
+      [null, "destroyed"],
+    ]) {
+      const input = () => (value === null ? [] : declarations(value));
+      const first = collection.getVariableByName("color0");
+      const last = collection.getVariableByName("color79");
+      const before = collection.serialize();
+      const anchors = [first?.value, last?.value];
+      // Cancel at the last checkpoint without assuming a particular slice size.
+      let checks = 0;
+      const expected = await reference.updateCollectionAsync(input(), paths, {
+        ...options,
+        shouldAbort() {
+          checks++;
+          return false;
+        },
+      });
+      const stopped = await collection.updateCollectionAsync(input(), paths, {
+        ...options,
+        shouldAbort() {
+          return --checks === 0;
+        },
+      });
+      assert.equal(stopped, null);
+      assert.deepEqual(collection.serialize(), before);
+      assert.equal(collection.getVariableByName("color0"), first);
+      assert.equal(collection.getVariableByName("color79"), last);
+      const result = await collection.updateCollectionAsync(input(), paths, {
+        ...options,
+        shouldAbort() {
+          assert.deepEqual(
+            [
+              collection.getVariableByName("color0")?.value,
+              collection.getVariableByName("color79")?.value,
+            ],
+            anchors,
+          );
+          return false;
+        },
+      });
+      assert.equal(result[status].length, 80);
+      assert.equal(result[status].length, expected[status].length);
+      assert.deepEqual(collection.serialize(), reference.serialize());
+      if (status === "updated") {
+        assert.equal(collection.getVariableByName("color0"), first);
+        assert.equal(collection.getVariableByName("color79"), last);
+      }
+    }
+  });
+}
+
+it("keeps live source ownership when a disk refresh becomes stale before publication", async () => {
+  const path = "theme.styl";
+  const editor = {};
+  const project = Object.assign(Object.create(ColorProject.prototype), {
+    variables: emptyCollection(),
+    liveVariableSources: new Map([[path, editor]]),
+  });
+  const result = Object.assign(declarations("1px"), { paths: [path], preEvaluated: true });
+  let active = true;
+  const cancelled = project.updateVariablesCollection(result, [path], 0, () => {
+    const current = active;
+    active = false;
+    return current;
+  });
+  await cancelled;
+  assert.equal(project.liveVariableSources.get(path), editor);
+  assert.equal(project.variables.length, 0);
+  await project.updateVariablesCollection(result, [path], 0);
+  assert.equal(project.liveVariableSources.has(path), false);
+  assert.equal(project.variables.length, 80);
+});
+
+it("matches each declaration once when two definitions exchange values in a worker snapshot", async () => {
+  const collection = emptyCollection();
+  const options = { preEvaluated: true };
+  const source = (values) =>
+    values.map((value, line) => ({
+      name: "gap",
+      path: "spacing.styl",
+      value,
+      line,
+      range: [20 * line, 20 * line + 10],
+    }));
+  await collection.updateCollectionAsync(source(["1px", "2px"]), undefined, options);
+  const [first, second] = collection.getVariables();
+  const changes = await collection.updateCollectionAsync(
+    source(["2px", "1px"]),
+    undefined,
+    options,
+  );
+  assert.deepEqual(
+    collection.getVariables().map((v) => v.value),
+    ["2px", "1px"],
+  );
+  assert.equal(collection.getVariables()[0], first);
+  assert.equal(collection.getVariableByName("gap"), second);
+  assert.deepEqual(changes.updated, [first, second]);
+});
+
+it("appends newly activated colors in evaluation order and keeps declaration handles", async () => {
+  const collection = emptyCollection();
+  const options = { preEvaluated: true };
+  const [first, second] = declarations("12px", 2);
+  const color = (v) => ({ ...v, value: "#fff", isColor: true, color: [255, 255, 255, 1] });
+  await collection.updateCollectionAsync([first, second], undefined, options);
+  const [a, b] = collection.getVariables();
+  await collection.updateCollectionAsync([color(second), color(first)], undefined, options);
+  assert.deepEqual(
+    collection.getColorVariables().map((v) => v.name),
+    [second.name, first.name],
+  );
+  assert.equal(collection.getColorVariables()[1], a);
+  assert.equal(collection.getColorVariables()[0], b);
+  await collection.updateCollectionAsync([second, first], undefined, options);
+  assert.deepEqual(collection.getColorVariables(), []);
+  assert.equal(a.color, undefined);
+  assert.equal(b.color, undefined);
+});
