@@ -6,8 +6,8 @@ describe("Color Inline palette recovery", () => {
   beforeEach(() => {
     pack = lumine.packages.loadPackage("color-inline");
     pack.initializeForExternalUse("palette recovery spec");
-    const Palette = require("../../lib/palette");
-    const Color = require("../../lib/color");
+    const Palette = require("../../lib/palette/palette");
+    const Color = require("../../lib/colors/color");
     palette = new Palette([
       { id: 1, name: "red", path: "restored.css", line: 0, color: new Color(255, 0, 0, 0.5) },
       { id: 2, name: "blue", path: "restored.css", line: 1, color: new Color(0, 0, 255, 1) },

@@ -33,8 +33,8 @@ describe("PaletteElement", function () {
   });
 
   beforeEach(async function () {
-    Color = require("../../lib/color");
-    Palette = require("../../lib/palette");
+    Color = require("../../lib/colors/color");
+    Palette = require("../../lib/palette/palette");
     registerViewProvider();
     workspaceElement = lumine.views.getView(lumine.workspace);
     globalThis.attachToDOM(workspaceElement);

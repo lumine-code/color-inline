@@ -1,6 +1,6 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { compile, compileForPathOrAncestor, matchesAny } = require("../../lib/globs");
+const { compile, compileForPathOrAncestor, matchesAny } = require("../../lib/project/globs");
 
 describe("globs", () => {
   describe("compile()", () => {

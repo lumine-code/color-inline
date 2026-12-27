@@ -2,8 +2,8 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const ExpressionsRegistry = require("../../lib/expressions-registry");
 const ColorExpression = require("../../lib/color-expression");
-const ColorContext = require("../../lib/color-context");
-const ColorScanner = require("../../lib/color-scanner");
+const ColorContext = require("../../lib/colors/color-context");
+const ColorScanner = require("../../lib/buffers/color-scanner");
 
 describe("Contributed scanner lookahead from upstream issue375", () => {
   it("skips a substring that cannot independently parse and continues to the next color", () => {

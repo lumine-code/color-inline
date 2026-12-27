@@ -8,8 +8,8 @@ describe("legacy CSS color() compatibility", () => {
   let context, registry;
   beforeEach(async () => {
     await lumine.packages.activatePackage(path.join(__dirname, "../.."));
-    registry = require("../../lib/color-expressions");
-    const ColorContext = require("../../lib/color-context");
+    registry = require("../../lib/colors/color-expressions");
+    const ColorContext = require("../../lib/colors/color-context");
     context = new ColorContext({ registry });
   });
   afterEach(async () => {

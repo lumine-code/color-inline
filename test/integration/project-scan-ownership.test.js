@@ -100,7 +100,7 @@ describe("Color Inline project-variable scan ownership", () => {
 
   it("keeps the newer project-variable scan when older work finishes last on the same text", async (t) => {
     const snapshot = await colorBuffer.scanBufferForColors();
-    const Color = require("../../lib/color");
+    const Color = require("../../lib/colors/color");
     const older = snapshot.map((item) => ({ ...item, color: new Color(255, 0, 0) }));
     const newer = snapshot.map((item) => ({ ...item, color: new Color(0, 0, 255) }));
     const requests = [];

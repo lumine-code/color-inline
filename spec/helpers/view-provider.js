@@ -13,10 +13,10 @@
 // Named explicitly rather than relying on each class's `.name`, which is what
 // the serialized state carries and what a minifier would be free to change.
 const DESERIALIZERS = [
-  ["VariablesCollection", "../../lib/variables-collection"],
-  ["ColorProject", "../../lib/color-project"],
-  ["ColorSearch", "../../lib/color-search"],
-  ["Palette", "../../lib/palette"],
+  ["VariablesCollection", "../../lib/variables/variables-collection"],
+  ["ColorProject", "../../lib/project/color-project"],
+  ["ColorSearch", "../../lib/project/color-search"],
+  ["Palette", "../../lib/palette/palette"],
 ];
 
 function registerViewProvider() {

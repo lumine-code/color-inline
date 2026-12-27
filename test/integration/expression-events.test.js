@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const ExpressionsRegistry = require("../../lib/expressions-registry");
-const Palette = require("../../lib/palette");
+const Palette = require("../../lib/palette/palette");
 
 test("listeners receive only subsequent changes and one update per batch", () => {
   const registry = new ExpressionsRegistry();

@@ -16,11 +16,11 @@ describe("Color Inline search result publication ownership", () => {
     main = (await lumine.packages.activatePackage("color-inline")).mainModule;
     project = main.getProject();
     await project.initialize();
-    Results = require("../../lib/color-results-element");
-    ColorSearch = require("../../lib/color-search");
+    Results = require("../../lib/project/color-results-element");
+    ColorSearch = require("../../lib/project/color-search");
     file = path.join(lumine.getConfigDirPath(), "owned-search.css");
     const response = { dirtied: [file] };
-    t.mock.method(require("../../lib/paths-loader"), "loadPaths", async () => response);
+    t.mock.method(require("../../lib/scanning/paths-loader"), "loadPaths", async () => response);
     views = [];
     models = [];
     reads = [];
@@ -156,7 +156,7 @@ describe("Color Inline search result publication ownership", () => {
       view.destroy();
       return new (require("lumine").Disposable)(dispose);
     });
-    const Color = require("../../lib/color");
+    const Color = require("../../lib/colors/color");
     view.addFileResult({
       filePath: file,
       matches: [

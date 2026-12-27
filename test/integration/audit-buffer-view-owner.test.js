@@ -37,7 +37,7 @@ describe("Color Inline native buffer view retirement", () => {
     subscriptions.push(
       lumine.config.onDidChange("color-inline.markerType", () => buffer.destroy()),
     );
-    const View = require("../../lib/color-buffer-element");
+    const View = require("../../lib/buffers/color-buffer-element");
     view = new View();
     globalThis.attachToDOM(lumine.views.getView(editor));
     view.setModel(buffer);

@@ -7,8 +7,8 @@ describe("Color Inline project worker", () => {
   let scanner, registry;
 
   beforeEach(() => {
-    const { PathsScanner } = require("../../lib/paths-scanner");
-    registry = require("../../lib/variable-expressions");
+    const { PathsScanner } = require("../../lib/scanning/paths-scanner");
+    registry = require("../../lib/variables/variable-expressions");
     scanner = new PathsScanner();
   });
 

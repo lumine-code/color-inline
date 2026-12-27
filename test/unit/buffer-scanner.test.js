@@ -56,7 +56,7 @@ describe("cooperative buffer scanning", () => {
   });
 
   it("keeps contributed handlers and variable declaration ranges", async () => {
-    const VariableExpression = require("../../lib/variable-expression");
+    const VariableExpression = require("../../lib/variables/variable-expression");
     const ExpressionsRegistry = require("../../lib/expressions-registry");
     const variables = new ExpressionsRegistry(VariableExpression);
     const value = "#abcdef";

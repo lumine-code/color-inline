@@ -3,8 +3,8 @@
 const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const ColorContext = require("../../lib/color-context");
-const registry = require("../../lib/color-expressions");
+const ColorContext = require("../../lib/colors/color-context");
+const registry = require("../../lib/colors/color-expressions");
 const { checkColor } = require("../../spec/helpers/matchers");
 const root = path.resolve(__dirname, "project");
 

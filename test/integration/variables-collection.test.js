@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const path = require("path");
 const nodeTimers = require("node:timers");
 
-const VariablesCollection = require("../../lib/variables-collection");
+const VariablesCollection = require("../../lib/variables/variables-collection");
 
 // Variables bucket under their path, and a restored one is normalised to this
 // platform's spelling so a rescan -- which reports what the scanner found --
@@ -425,7 +425,7 @@ describe("VariablesCollection", function () {
 
     describe("project collection updates", function () {
       it("keeps defaults-file color words available when named colors are scoped to sources", function () {
-        const registry = require("../../lib/color-expressions");
+        const registry = require("../../lib/colors/color-expressions");
         const namedColors = registry.getExpression("color-inline:named_colors");
         const scopes = namedColors.scopes;
         namedColors.scopes = ["css", "less"];

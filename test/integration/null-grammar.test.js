@@ -41,17 +41,17 @@ describe("color-inline with no grammar", () => {
   it("excludes None documents from project variables and project color searches", async (t) => {
     const project = main.getProject();
     await project.initialize();
-    const PathsScanner = require("../../lib/paths-scanner").PathsScanner;
+    const PathsScanner = require("../../lib/scanning/paths-scanner").PathsScanner;
     t.mock.method(PathsScanner.prototype, "scanProject");
     assert.deepEqual(await project.loadVariablesForPaths([editor.getPath()]), []);
     assert.equal(PathsScanner.prototype.scanProject.mock.callCount(), 0);
     const response = {
       dirtied: [editor.getPath()],
     };
-    t.mock.method(require("../../lib/paths-loader"), "loadPaths", async () => response);
+    t.mock.method(require("../../lib/scanning/paths-loader"), "loadPaths", async () => response);
     const fs = require("node:fs/promises");
     t.mock.method(fs, "readFile");
-    const ColorSearch = require("../../lib/color-search");
+    const ColorSearch = require("../../lib/project/color-search");
     const search = new ColorSearch({ project, sourceNames: ["*.css"] });
     try {
       await search.search();
@@ -79,17 +79,17 @@ describe("color-inline with no grammar", () => {
     try {
       const project = main.getProject();
       await project.initialize();
-      const PathsScanner = require("../../lib/paths-scanner").PathsScanner;
+      const PathsScanner = require("../../lib/scanning/paths-scanner").PathsScanner;
       t.mock.method(PathsScanner.prototype, "scanProject");
       assert.equal(project.isPathAnalysisDisabled(fixture), true);
       assert.deepEqual(await project.loadVariablesForPaths([fixture]), []);
       assert.equal(PathsScanner.prototype.scanProject.mock.callCount(), 0);
       const response = { dirtied: [fixture] };
-      t.mock.method(require("../../lib/paths-loader"), "loadPaths", async () => response);
+      t.mock.method(require("../../lib/scanning/paths-loader"), "loadPaths", async () => response);
       const fs = require("node:fs/promises");
       const originalReadFile = fs.readFile;
       t.mock.method(fs, "readFile");
-      const ColorSearch = require("../../lib/color-search");
+      const ColorSearch = require("../../lib/project/color-search");
       search = new ColorSearch({ project, sourceNames: ["*.css"] });
       await search.search();
       assert.equal(fs.readFile.mock.callCount(), 0);
@@ -117,10 +117,10 @@ describe("color-inline with no grammar", () => {
     const project = main.getProject();
     await project.initialize();
     project.paths = [fixture];
-    const PathsScanner = require("../../lib/paths-scanner").PathsScanner;
+    const PathsScanner = require("../../lib/scanning/paths-scanner").PathsScanner;
     const result = { variables: [], paths: [fixture], preEvaluated: true };
     const scan = t.mock.method(PathsScanner.prototype, "scanProject", async () => result);
-    const ColorSearch = require("../../lib/color-search");
+    const ColorSearch = require("../../lib/project/color-search");
     const search = new ColorSearch({ project, sourceNames: ["*.css"] });
     search.fileResults = [{ filePath: fixture, matches: [{ matchText: "red" }] }];
     search.results = search.fileResults[0].matches;

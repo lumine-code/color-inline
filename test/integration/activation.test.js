@@ -52,7 +52,7 @@ describe("color-inline bootstrap", () => {
       // Unload discards module identities. Spy on the constructors belonging to
       // the generation that is about to activate.
       lumine.packages.loadPackage("color-inline").requireMainModule();
-      ColorProject = require("../../lib/color-project");
+      ColorProject = require("../../lib/project/color-project");
       t.mock.method(ColorProject, "deserialize");
       t.mock.method(
         ColorProject.prototype,

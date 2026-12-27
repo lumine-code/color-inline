@@ -27,7 +27,7 @@ describe("Color Inline", function () {
   };
   beforeEach(async function () {
     ColorInlineAPI = require("../../lib/color-inline-api");
-    registry = require("../../lib/variable-expressions");
+    registry = require("../../lib/variables/variable-expressions");
     workspaceElement = lumine.views.getView(lumine.workspace);
     globalThis.attachToDOM(workspaceElement);
 

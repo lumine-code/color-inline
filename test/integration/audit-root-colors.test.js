@@ -1,7 +1,7 @@
 const { describe, beforeEach, it, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const ColorContext = require("../../lib/color-context");
-const registry = require("../../lib/color-expressions");
+const ColorContext = require("../../lib/colors/color-context");
+const registry = require("../../lib/colors/color-expressions");
 
 describe("Audit of existing color expression output", () => {
   // Processing fixtures use a real grammar; None deliberately disables this package.
@@ -53,14 +53,14 @@ describe("Audit of native color search results", () => {
   });
 
   it("renders an empty result without passing markup to appendChild", () => {
-    const Results = require("../../lib/color-results-element");
+    const Results = require("../../lib/project/color-results-element");
     view = new Results();
     assert.doesNotThrow(() => view.searchComplete());
     assert.ok(view.querySelector(".no-results-overlay")?.textContent.includes("No Results"));
   });
 
   it("keeps source text literal and opens the original ampersand path from a result", async (t) => {
-    const Results = require("../../lib/color-results-element");
+    const Results = require("../../lib/project/color-results-element");
     view = new Results();
     const filePath = require("path").join(lumine.getConfigDirPath(), "a&copy;.css");
     const lineText = '<i data-audit-injected="yes">red</i> #ff0000';

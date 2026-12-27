@@ -8,9 +8,9 @@ let ColorContext, DVIPnames, registry, scanTextForColors;
 // scanner runs as the package activates, that took the whole package down.
 describe("DVIP names", function () {
   beforeEach(() => {
-    ColorContext = require("../../lib/color-context");
-    DVIPnames = require("../../lib/dvipnames");
-    registry = require("../../lib/color-expressions");
+    ColorContext = require("../../lib/colors/color-context");
+    DVIPnames = require("../../lib/colors/dvipnames");
+    registry = require("../../lib/colors/color-expressions");
     ({ scanTextForColors } = require("../../lib/buffer-scanner"));
   });
 

@@ -13,7 +13,7 @@ describe("live color project sources", () => {
     lumine.project.setPaths([]);
     lumine.config.set("color-inline.sourceNames", ["*.css"]);
     registerViewProvider();
-    const ColorProject = require("../../lib/color-project");
+    const ColorProject = require("../../lib/project/color-project");
     project = new ColorProject();
     await project.initialize();
     t.mock.method(lumine.project, "contains", () => true);

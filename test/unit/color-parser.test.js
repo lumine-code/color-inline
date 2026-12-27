@@ -3,8 +3,8 @@
 const { describe, it, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const { checkColor } = require("../../spec/helpers/matchers");
-const ColorContext = require("../../lib/color-context");
-const registry = require("../../lib/color-expressions");
+const ColorContext = require("../../lib/colors/color-context");
+const registry = require("../../lib/colors/color-expressions");
 
 const invalid = Symbol("invalid color");
 

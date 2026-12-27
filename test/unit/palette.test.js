@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const Color = require("../../lib/color");
-const Palette = require("../../lib/palette");
+const Color = require("../../lib/colors/color");
+const Palette = require("../../lib/palette/palette");
 
 function samplePalette() {
   const colors = [

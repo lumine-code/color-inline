@@ -1,5 +1,5 @@
 const { beforeEach, afterEach } = require("node:test");
-const registry = require("../../lib/color-expressions");
+const registry = require("../../lib/colors/color-expressions");
 const ColorInline = require("../../lib/main");
 
 const deserializers = {

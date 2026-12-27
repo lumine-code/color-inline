@@ -153,7 +153,7 @@ describe("Color Inline actual buffer input boundaries", () => {
   it("does not reintroduce a removed real root when older path discovery completes last", async (t) => {
     const requests = [];
     t.mock.method(
-      require("../../lib/paths-loader"),
+      require("../../lib/scanning/paths-loader"),
       "loadPaths",
       () => new Promise((resolve) => requests.push(resolve)),
     );

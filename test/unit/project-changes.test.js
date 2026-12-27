@@ -1,7 +1,7 @@
 const { it } = require("node:test");
 const assert = require("node:assert/strict");
-const ColorProject = require("../../lib/color-project");
-const VariablesCollection = require("../../lib/variables-collection");
+const ColorProject = require("../../lib/project/color-project");
+const VariablesCollection = require("../../lib/variables/variables-collection");
 
 function projectWithPaths(paths) {
   return Object.assign(Object.create(ColorProject.prototype), {

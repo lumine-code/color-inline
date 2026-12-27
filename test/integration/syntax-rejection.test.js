@@ -161,7 +161,7 @@ describe("Color Inline rejected syntax ownership", () => {
       await observeErrors(async (errors) => {
         colorBuffer = new ColorBuffer({ editor, project });
         if (phase === "initial") {
-          const View = require("../../lib/color-buffer-element");
+          const View = require("../../lib/buffers/color-buffer-element");
           view = new View();
           globalThis.attachToDOM(lumine.views.getView(editor));
           view.setModel(colorBuffer);

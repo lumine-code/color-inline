@@ -1,6 +1,6 @@
 const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const Color = require("../../lib/color");
+const Color = require("../../lib/colors/color");
 const ColorMarker = require("../../lib/color-marker");
 
 describe("ColorMarker", function () {

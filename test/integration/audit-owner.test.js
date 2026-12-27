@@ -81,10 +81,10 @@ describe("Color Inline retained services and expression ownership", () => {
   }
 
   it("keeps actual Results listeners after a normal DOM detach and reconnect", async (t) => {
-    const Results = require("../../lib/color-results-element");
-    const ColorContext = require("../../lib/color-context");
+    const Results = require("../../lib/project/color-results-element");
+    const ColorContext = require("../../lib/colors/color-context");
     const context = new ColorContext({
-      registry: require("../../lib/color-expressions"),
+      registry: require("../../lib/colors/color-expressions"),
       scope: "css",
     });
     const view = new Results();
@@ -124,8 +124,8 @@ describe("Color Inline retained services and expression ownership", () => {
 
   for (const retire of [false, true]) {
     it(`${retire ? "preserves the editor selection after the Results owner retires" : "selects the clicked result for its current live owner"} while an accepted open completes`, async (t) => {
-      const Results = require("../../lib/color-results-element");
-      const Color = require("../../lib/color");
+      const Results = require("../../lib/project/color-results-element");
+      const Color = require("../../lib/colors/color");
       const view = new Results();
       const editor = lumine.workspace.buildTextEditor();
       editor.setText("#ff0000");
@@ -174,8 +174,8 @@ describe("Color Inline retained services and expression ownership", () => {
     const fs = require("node:fs");
     const file = require("node:path").join(lumine.getConfigDirPath(), "owned-declined-result.css");
     fs.writeFileSync(file, "#ff0000");
-    const view = new (require("../../lib/color-results-element"))();
-    const Color = require("../../lib/color");
+    const view = new (require("../../lib/project/color-results-element"))();
+    const Color = require("../../lib/colors/color");
     const errors = [];
     const rejected = (event) => {
       errors.push(event.reason);

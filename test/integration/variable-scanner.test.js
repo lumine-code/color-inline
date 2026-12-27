@@ -1,8 +1,8 @@
 const { describe, beforeEach, it, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const VariableScanner = require("../../lib/variable-scanner");
-const registry = require("../../lib/variable-expressions");
-const scopeFromFileName = require("../../lib/scope-from-file-name");
+const VariableScanner = require("../../lib/variables/variable-scanner");
+const registry = require("../../lib/variables/variable-expressions");
+const scopeFromFileName = require("../../lib/scanning/scope-from-file-name");
 
 describe("VariableScanner line tracking", function () {
   // Processing fixtures use a real grammar; None deliberately disables this package.
@@ -59,7 +59,7 @@ describe("VariableScanner line tracking", function () {
 
   it("reuses the regexp and refreshes it when the registry changes", function () {
     const ExpressionsRegistry = require("../../lib/expressions-registry");
-    const VariableExpression = require("../../lib/variable-expression");
+    const VariableExpression = require("../../lib/variables/variable-expression");
     const expressions = new ExpressionsRegistry(VariableExpression);
     scanner = new VariableScanner({ registry: expressions, scope: "css" });
     const first = scanner.getRegExp();

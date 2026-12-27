@@ -101,7 +101,7 @@ describe("Color Inline numeric aliases in contributed color handlers", () => {
   });
 
   it("preserves regular/default fallback, literal units and references for all numeric readers", () => {
-    const Context = require("../../lib/color-context");
+    const Context = require("../../lib/colors/color-context");
     for (const [method, expected] of [
       ["readFloat", 22],
       ["readInt", 22],
@@ -140,7 +140,7 @@ describe("Color Inline numeric aliases in contributed color handlers", () => {
       name: `@n${index}`,
       value: index === 11999 ? "17" : `@n${index + 1}`,
     }));
-    const Context = require("../../lib/color-context");
+    const Context = require("../../lib/colors/color-context");
     const context = new Context({ registry: project.getColorExpressionsRegistry(), variables });
     assert.equal(context.readFloat("@n0"), 17);
     assert.equal(context.usedVariables.length, 12000);

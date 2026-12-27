@@ -54,7 +54,7 @@ describe("ColorProject", function () {
   const fromFixture = (relative) => path.resolve(rootPath, relative);
 
   beforeEach(async function () {
-    ColorProject = require("../../lib/color-project");
+    ColorProject = require("../../lib/project/color-project");
     ColorBuffer = require("../../lib/color-buffer");
     registerViewProvider();
     lumine.config.set("color-inline.sourceNames", ["*.styl"]);
@@ -1525,7 +1525,7 @@ describe("ColorProject defaults file", function () {
   let project, rootPath;
   return describe("when the project has a color-inline defaults file", function () {
     beforeEach(async function () {
-      ColorProject = require("../../lib/color-project");
+      ColorProject = require("../../lib/project/color-project");
       registerViewProvider();
       lumine.config.set("color-inline.sourceNames", ["*.sass"]);
 

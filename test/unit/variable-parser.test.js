@@ -2,8 +2,8 @@
 
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const VariableParser = require("../../lib/variable-parser");
-const registry = require("../../lib/variable-expressions");
+const VariableParser = require("../../lib/variables/variable-parser");
+const registry = require("../../lib/variables/variable-expressions");
 
 describe("VariableParser", () => {
   const parser = new VariableParser(registry);

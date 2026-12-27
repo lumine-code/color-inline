@@ -9,8 +9,8 @@ const LANGUAGE_LESS_PATH = path.join(__dirname, "../../..", "language-less");
 require("../../spec/helpers/spec-helper");
 
 const { mousedown } = require("../../spec/helpers/events");
-const Color = require("../../lib/color");
-const ColorBufferElement = require("../../lib/color-buffer-element");
+const Color = require("../../lib/colors/color");
+const ColorBufferElement = require("../../lib/buffers/color-buffer-element");
 
 const _sleep = async function (duration) {
   const t = new Date();

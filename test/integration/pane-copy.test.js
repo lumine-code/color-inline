@@ -19,7 +19,7 @@ describe("Color Inline singleton pane items", () => {
   });
 
   it("keeps different result sets in separate cards while silently skipping copies", async (t) => {
-    const Search = require("../../lib/color-search");
+    const Search = require("../../lib/project/color-search");
     const first = new Search({ project, sourceNames: [] });
     const second = new Search({ project, sourceNames: [] });
     models.push(first, second);
@@ -41,7 +41,7 @@ describe("Color Inline singleton pane items", () => {
   });
 
   it("reuses the workspace palette and moves its exact view", async () => {
-    const Palette = require("../../lib/palette");
+    const Palette = require("../../lib/palette/palette");
     const first = new Palette();
     const duplicate = new Palette();
     models.push(first, duplicate);

@@ -25,9 +25,9 @@ describe("Color Inline native palette and project settings", () => {
     await lumine.packages.deactivatePackage("color-inline");
   });
   function paletteView() {
-    const Palette = require("../../lib/palette");
-    const Color = require("../../lib/color");
-    const View = require("../../lib/palette-element");
+    const Palette = require("../../lib/palette/palette");
+    const Color = require("../../lib/colors/color");
+    const View = require("../../lib/palette/palette-element");
     const variable = {
       id: 123,
       name: "owned-color",
@@ -78,7 +78,7 @@ describe("Color Inline native palette and project settings", () => {
     view.sassShadeAndTintImplementation.value = "bourbon";
     view.sassShadeAndTintImplementation.dispatchEvent(new Event("change", { bubbles: true }));
     assert.equal(project.scopeFromFileName("owned.scss"), "scss:bourbon");
-    const ColorProject = require("../../lib/color-project");
+    const ColorProject = require("../../lib/project/color-project");
     const replacement = ColorProject.deserialize(project.serialize());
     restored.push(replacement);
     assert.deepEqual(replacement.supportedFiletypes, ["css", "scss"]);

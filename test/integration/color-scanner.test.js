@@ -1,9 +1,9 @@
 const { checkColor } = require("../../spec/helpers/matchers");
 const { describe, beforeEach, it, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const ColorScanner = require("../../lib/color-scanner");
-const ColorContext = require("../../lib/color-context");
-const registry = require("../../lib/color-expressions");
+const ColorScanner = require("../../lib/buffers/color-scanner");
+const ColorContext = require("../../lib/colors/color-context");
+const registry = require("../../lib/colors/color-expressions");
 
 describe("ColorScanner line tracking", function () {
   // Processing fixtures use a real grammar; None deliberately disables this package.

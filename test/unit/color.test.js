@@ -3,7 +3,7 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const { checkComponents, checkColor } = require("../../spec/helpers/matchers");
-const Color = require("../../lib/color");
+const Color = require("../../lib/colors/color");
 
 const sample = () => new Color("#66ff6933");
 

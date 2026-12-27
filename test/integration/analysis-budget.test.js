@@ -6,7 +6,7 @@ const path = require("node:path");
 describe("color analysis input and transfer budgets", () => {
   let budget;
   beforeEach(() => {
-    budget = require("../../lib/analysis-budget");
+    budget = require("../../lib/scanning/analysis-budget");
   });
 
   it("checks the buffer length before taking a text snapshot or starting a scan", async (t) => {
@@ -70,7 +70,7 @@ describe("color analysis input and transfer budgets", () => {
       close: t.mock.fn(async () => {}),
     };
     t.mock.method(fs, "open", async () => file);
-    await assert.rejects(require("../../lib/read-analysis-file")("huge.css", 1024), {
+    await assert.rejects(require("../../lib/scanning/read-analysis-file")("huge.css", 1024), {
       code: "ERR_COLOR_ANALYSIS_BUDGET",
     });
     assert.equal(file.read.mock.callCount(), 0);
@@ -90,10 +90,10 @@ describe("color analysis input and transfer budgets", () => {
       close: t.mock.fn(async () => {}),
     };
     t.mock.method(fs, "open", async () => file);
-    assert.equal(await require("../../lib/read-analysis-file")("unicode.css", 1), "漢");
+    assert.equal(await require("../../lib/scanning/read-analysis-file")("unicode.css", 1), "漢");
     at = 0;
     chunks.splice(0, chunks.length, Buffer.from("abcd"));
-    await assert.rejects(require("../../lib/read-analysis-file")("growing.css", 3), {
+    await assert.rejects(require("../../lib/scanning/read-analysis-file")("growing.css", 3), {
       code: "ERR_COLOR_ANALYSIS_BUDGET",
     });
     assert.equal(file.close.mock.callCount(), 2);
@@ -103,7 +103,7 @@ describe("color analysis input and transfer budgets", () => {
     const temporary = await fs.mkdtemp(path.join(lumine.getConfigDirPath(), "colors-budget-"));
     const large = path.join(temporary, "large.less"),
       small = path.join(temporary, "small.less");
-    const { PathsScanner } = require("../../lib/paths-scanner");
+    const { PathsScanner } = require("../../lib/scanning/paths-scanner");
     const scanner = new PathsScanner();
     try {
       await fs.writeFile(large, " ".repeat(2048));
@@ -113,7 +113,7 @@ describe("color analysis input and transfer budgets", () => {
           [large, "less"],
           [small, "less"],
         ],
-        require("../../lib/variable-expressions"),
+        require("../../lib/variables/variable-expressions"),
         {
           config: { maximumAnalysisLength: 1024 },
           state: {
@@ -198,7 +198,7 @@ describe("color analysis budget lifecycle", () => {
     const remove = t.mock.method(project, "deleteVariablesForPaths");
     const response = [];
     const rescan = t.mock.method(project, "scanAndUpdateVariables", async () => response);
-    const Search = require("../../lib/color-search");
+    const Search = require("../../lib/project/color-search");
     const search = new Search({ project, sourceNames: ["*.css"] });
     search.request = { controller: new AbortController() };
     search.fileResults = [{ filePath: file, matches: [{ matchText: "red" }] }];

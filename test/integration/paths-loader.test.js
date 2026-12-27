@@ -8,7 +8,7 @@ describe("PathsLoader", () => {
   const root = path.join(__dirname, "../../spec", "fixtures", "project");
 
   beforeEach(() => {
-    loader = require("../../lib/paths-loader");
+    loader = require("../../lib/scanning/paths-loader");
   });
 
   it("filters source paths in a separate process and excludes dependency directories", async (t) => {

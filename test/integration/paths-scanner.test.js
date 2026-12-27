@@ -8,9 +8,9 @@ describe("PathsScanner contributed expressions", () => {
   const filePath = path.join(__dirname, "../../spec", "worker-fixtures", "service.css");
 
   beforeEach(() => {
-    const { PathsScanner } = require("../../lib/paths-scanner");
+    const { PathsScanner } = require("../../lib/scanning/paths-scanner");
     const ExpressionsRegistry = require("../../lib/expressions-registry");
-    const VariableExpression = require("../../lib/variable-expression");
+    const VariableExpression = require("../../lib/variables/variable-expression");
     registry = new ExpressionsRegistry(VariableExpression);
     scanner = new PathsScanner();
   });
@@ -63,7 +63,7 @@ describe("PathsScanner contributed expressions", () => {
   });
 
   it("preserves contributed declaration priority over builtin expressions", async () => {
-    const builtin = require("../../lib/variable-expressions");
+    const builtin = require("../../lib/variables/variable-expressions");
     for (const expression of builtin.getExpressions()) registry.addExpression(expression, true);
     registry.sealBuiltins();
     registry.createExpression(
@@ -90,7 +90,7 @@ describe("PathsScanner contributed expressions", () => {
     const colorRegistry = {
       hasExternalExpressions: () => true,
     };
-    const builtin = require("../../lib/variable-expressions");
+    const builtin = require("../../lib/variables/variable-expressions");
     const readFile = fs.readFile;
     t.mock.method(fs, "readFile", (target, ...args) => {
       if (target === filePath) throw new Error("renderer must not read project files");

@@ -37,7 +37,7 @@ describe("Color Inline maintained extension examples", () => {
       if (index < 2) {
         const contribution = provider.provideColorExpressions();
         leases.push(main.consumeColorExpressions(contribution));
-        const Context = require("../../lib/color-context");
+        const Context = require("../../lib/colors/color-context");
         const context = new Context({
           registry: main.getProject().getColorExpressionsRegistry(),
           scope: "my-scope",
@@ -47,7 +47,7 @@ describe("Color Inline maintained extension examples", () => {
           assert.deepEqual(context.readColor("color[FFC6ae, 75]").rgba, [255, 198, 174, 0.75]);
       } else {
         leases.push(main.consumeVariableExpressions(provider.provideVariableExpressions()));
-        const Scanner = require("../../lib/variable-scanner");
+        const Scanner = require("../../lib/variables/variable-scanner");
         const scanner = new Scanner({
           registry: main.getProject().getVariableExpressionsRegistry(),
           scope: "my-scope",

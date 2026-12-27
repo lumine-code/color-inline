@@ -39,10 +39,10 @@ describe("color-inline", () => {
   it("defines its custom elements", () => {
     // The view modules are required lazily, so requiring them here is what
     // proves each one registers rather than throwing on the v1 API.
-    require("../../lib/color-buffer-element");
-    require("../../lib/color-project-element");
-    require("../../lib/color-results-element");
-    require("../../lib/palette-element");
+    require("../../lib/buffers/color-buffer-element");
+    require("../../lib/project/color-project-element");
+    require("../../lib/project/color-results-element");
+    require("../../lib/palette/palette-element");
 
     for (const name of [
       "color-inline-markers",
@@ -55,7 +55,7 @@ describe("color-inline", () => {
   });
 
   it("routes result file paths through the shared icon registry", () => {
-    const ColorResultsElement = require("../../lib/color-results-element");
+    const ColorResultsElement = require("../../lib/project/color-results-element");
     const element = new ColorResultsElement();
     workspaceElement.appendChild(element);
     element.addFileResult({ filePath: "result.css", matches: [] });
