@@ -297,3 +297,141 @@ it("appends newly activated colors in evaluation order and keeps declaration han
   assert.equal(a.color, undefined);
   assert.equal(b.color, undefined);
 });
+
+function asColor(entry, variables = []) {
+  return { ...entry, isColor: true, value: "#abc", color: [170, 187, 204, 1], variables };
+}
+
+it("switches colors without rebuilding path and name indexes for retained declarations", async (t) => {
+  const collection = emptyCollection();
+  const options = { preEvaluated: true };
+  const [base, alias] = declarations("12px", 2);
+  const fallback = { ...base, path: "defaults.styl", default: true };
+  await collection.updateCollectionAsync([fallback, base, alias], undefined, options);
+  const [defaultHandle, baseHandle, aliasHandle] = collection.getVariables();
+  const register = t.mock.method(collection, "registerVariable");
+
+  await collection.updateCollectionAsync(
+    [asColor(fallback), asColor(alias, [base.name]), asColor(base)],
+    undefined,
+    options,
+  );
+  assert.deepEqual(collection.getColorVariables(), [defaultHandle, aliasHandle, baseHandle]);
+  assert.equal(collection.contextVariables.defaultColorVars[base.name], defaultHandle);
+  assert.equal(collection.contextVariables.colorVars[base.name], baseHandle);
+  assert.deepEqual(collection.dependencyGraph, { [base.name]: [alias.name] });
+  assert.equal(collection.getVariableByName(base.name), baseHandle);
+  assert.equal(collection.getVariablesForPath(base.path)[1], aliasHandle);
+
+  await collection.updateCollectionAsync([base, alias], undefined, options);
+  assert.deepEqual(collection.getColorVariables(), [defaultHandle]);
+  assert.deepEqual(collection.dependencyGraph, {});
+  assert.equal(collection.contextVariables.colorVars[base.name], undefined);
+  assert.equal(collection.contextVariables.defaultColorVars[base.name], defaultHandle);
+  assert.equal(collection.contextVariables.vars[base.name], baseHandle);
+  assert.equal(collection.contextVariables.defaultVars[base.name], defaultHandle);
+  assert.equal(register.mock.callCount(), 0);
+
+  await collection.updateCollectionAsync([], [base.path], options);
+  assert.equal(collection.getVariableByName(base.name), defaultHandle);
+  assert.equal(collection.getVariableByName(alias.name), undefined);
+  assert.deepEqual(collection.getColorVariables(), [defaultHandle]);
+});
+
+it("keeps a newer color activation when an older worker result resumes", async (t) => {
+  const collection = emptyCollection();
+  const options = { preEvaluated: true };
+  const [plain] = declarations("12px", 1);
+  await collection.updateCollectionAsync([plain], undefined, options);
+  const original = collection.getVariableByName(plain.name);
+  const color = asColor(plain);
+  // Force a single turn for the intervening publication at a cancellation checkpoint.
+  t.mock.method(Date, "now", () => 0);
+  let replacement;
+  const result = await collection.updateCollectionAsync([plain], undefined, {
+    ...options,
+    shouldAbort() {
+      replacement ??= collection.updateCollectionAsync([color], undefined, options);
+      return false;
+    },
+  });
+  await replacement;
+  assert.equal(result, null);
+  assert.equal(collection.getColorVariables()[0], original);
+  assert.equal(original.value, "#abc");
+});
+
+it("leaves all published indexes untouched when a palette switch is cancelled just before commit", async () => {
+  const options = { preEvaluated: true };
+  const plain = declarations("12px");
+  const colors = plain.map((entry, i) => asColor(entry, i ? [plain[0].name] : []));
+  const collection = emptyCollection();
+  const reference = emptyCollection();
+  for (const target of [collection, reference])
+    await target.updateCollectionAsync(plain, undefined, options);
+  for (const next of [colors, plain]) {
+    const before = collection.serialize();
+    const palette = collection.getColorVariables();
+    const aliases = collection.dependencyGraph;
+    const indexes = collection.contextVariables;
+    let checks = 0;
+    await reference.updateCollectionAsync(next, undefined, {
+      ...options,
+      shouldAbort() {
+        checks++;
+        return false;
+      },
+    });
+    const result = await collection.updateCollectionAsync(next, undefined, {
+      ...options,
+      shouldAbort: () => --checks === 0,
+      onCommit: () => assert.fail("published a cancelled palette"),
+    });
+    assert.equal(result, null);
+    assert.deepEqual(collection.serialize(), before);
+    assert.deepEqual(collection.getColorVariables(), palette);
+    assert.deepEqual(collection.dependencyGraph, aliases);
+    assert.equal(collection.contextVariables, indexes);
+    assert.equal(indexes.colorVars.color0, palette[0]);
+
+    await collection.updateCollectionAsync(next, undefined, options);
+    assert.deepEqual(collection.serialize(), reference.serialize());
+    assert.deepEqual(collection.dependencyGraph, reference.dependencyGraph);
+  }
+});
+
+it("keeps a declaration appended while a worker is preparing new colors", async () => {
+  const collection = emptyCollection();
+  const options = { preEvaluated: true };
+  const [plain, extra] = declarations("12px", 2);
+  await collection.updateCollectionAsync([plain], undefined, options);
+  let appended = false;
+  const result = await collection.updateCollectionAsync([asColor(plain)], undefined, {
+    ...options,
+    shouldAbort() {
+      if (!appended) {
+        appended = true;
+        collection.add(extra);
+      }
+      return false;
+    },
+  });
+  assert.equal(result, null);
+  assert.equal(collection.getVariableByName(extra.name), extra);
+  assert.equal(collection.getVariablesForPath(extra.path)[1], extra);
+  assert.equal(collection.length, 2);
+  assert.deepEqual(collection.getColorVariables(), []);
+});
+
+it("leaves time for a large atomic publication after an already busy turn", async (t) => {
+  const collection = emptyCollection();
+  const options = { preEvaluated: true };
+  await collection.updateCollectionAsync(declarations("1px"), undefined, options);
+  // All preparation fits in a turn, but would leave only 3 ms for the write.
+  const clock = t.mock.method(Date, "now", () => 5);
+  clock.mock.mockImplementationOnce(() => 0);
+  const pending = collection.updateCollectionAsync(declarations("2px"), undefined, options);
+  assert.equal(collection.getVariableByName("color0").value, "1px");
+  await pending;
+  assert.equal(collection.getVariableByName("color0").value, "2px");
+});
