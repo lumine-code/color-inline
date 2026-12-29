@@ -1,16 +1,3 @@
-.absolute-box {
-  display: block;
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  top: 0;
-  left: 0;
-}
-
-.background-color {
-  box-sizing: border-box;
-}
-
 .icon-color-inline::before {
   content: "";
   width: 1em;
@@ -74,9 +61,21 @@ lumine-text-editor {
 
     border-radius: 0;
 
-    &::before {
+    &::before,
+    &::after {
+      content: "";
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
       box-sizing: border-box;
       border: 2px solid transparent;
+      border-radius: inherit;
+    }
+
+    &::before {
       border-image: -webkit-repeating-linear-gradient(
           45deg,
           #808080 4px,
@@ -86,31 +85,11 @@ lumine-text-editor {
           #808080 12px
         )
         1 1 1 1 round;
-      content: "";
-      border-radius: inherit;
       background-color: inherit;
-      border-radius: inherit;
-      display: block;
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      top: 0;
-      left: 0;
     }
 
     &::after {
-      box-sizing: border-box;
-      content: "";
-      display: block;
-      border: 2px solid transparent;
       border-color: inherit;
-      border-radius: inherit;
-      display: block;
-      position: absolute;
-      width: 100%;
-      height: 100%;
-      top: 0;
-      left: 0;
     }
   }
 
@@ -125,8 +104,6 @@ lumine-text-editor {
       width: 12px;
       height: 12px;
       display: block;
-      box-sizing: border-box;
-      /* border-radius: 50%; */
       position: relative;
       box-sizing: border-box;
       background-attachment: inherit;
@@ -158,135 +135,10 @@ lumine-text-editor {
     }
   }
 
-  color-inline-markers,
   color-inline-markers {
     position: relative;
     display: block;
     z-index: 1;
-
-    &.above-editor-content {
-      z-index: 1;
-    }
-  }
-
-  color-inline-markers color-inline-color-marker,
-  color-inline-markers color-inline-color-marker,
-  color-inline-color-marker {
-    display: block;
-    position: absolute;
-
-    &.hidden {
-      .region.background {
-        display: none;
-      }
-    }
-
-    &.in-fold {
-      display: none;
-    }
-
-    .region {
-      position: absolute;
-      white-space: pre;
-
-      &.background {
-        border-radius: 2px;
-      }
-
-      &.outline {
-        margin-left: -1px;
-        margin-top: -2px;
-        padding-left: 4px;
-
-        border-radius: 0;
-
-        &::before {
-          box-sizing: border-box;
-          border: 2px solid transparent;
-          border-image: -webkit-repeating-linear-gradient(
-              45deg,
-              #808080 4px,
-              #6a6a6a 4px,
-              #6a6a6a 8px,
-              #808080 8px,
-              #808080 12px
-            )
-            1 1 1 1 round;
-          content: "";
-          border-radius: inherit;
-          background-color: inherit;
-          border-radius: inherit;
-          display: block;
-          position: absolute;
-          width: 100%;
-          height: 100%;
-          top: 0;
-          left: 0;
-        }
-
-        &::after {
-          box-sizing: border-box;
-          content: "";
-          display: block;
-          border: 2px solid transparent;
-          border-color: inherit;
-          border-radius: inherit;
-          display: block;
-          position: absolute;
-          width: 100%;
-          height: 100%;
-          top: 0;
-          left: 0;
-        }
-      }
-
-      &.underline {
-        height: 2px !important;
-        margin-top: 1.3em; /* adjust to your liking */
-      }
-
-      &.background,
-      &.underline {
-        box-sizing: border-box;
-      }
-    }
-
-    &.dot {
-      width: 1em;
-      height: 1em;
-      border-radius: 50%;
-      vertical-align: bottom;
-      transform: translate(0%, -50%);
-
-      &:before {
-        content: "";
-        background: url(lumine://color-inline/resources/transparent-background.png);
-        background-size: 100%;
-        border-radius: inherit;
-        display: block;
-        position: absolute;
-        width: 100%;
-        height: 100%;
-        top: 0;
-        left: 0;
-      }
-
-      &:after {
-        content: "";
-        background: inherit;
-        border-radius: inherit;
-        display: block;
-        position: absolute;
-        width: 100%;
-        height: 100%;
-        top: 0;
-        left: 0;
-      }
-
-      &.square {
-        border-radius: 0;
-      }
-    }
   }
 }
 
@@ -371,19 +223,6 @@ color-inline-color-results {
         user-select: text;
       }
     }
-  }
-}
-
-/*     ######   ##     ##    ###    ########  ######## */
-/*    ##    ##  ##     ##   ## ##   ##     ## ##     ## */
-/*    ##        ##     ##  ##   ##  ##     ## ##     ## */
-/*    ##   #### ##     ## ##     ## ########  ##     ## */
-/*    ##    ##  ##     ## ######### ##   ##   ##     ## */
-/*    ##    ##  ##     ## ##     ## ##    ##  ##     ## */
-/*     ######    #######  ##     ## ##     ## ######## */
-color-inline-sources-popup {
-  .inset-panel {
-    margin-bottom: 0.75em;
   }
 }
 

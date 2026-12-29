@@ -179,6 +179,7 @@ describe("ColorBufferElement", function () {
             getComputedStyle(editorElement.querySelector(".color-inline-background")).color,
             "rgb(0, 0, 0)",
           );
+          const [original] = getEditorDecorations("background");
           dark = lumine.styles.addStyleSheet(
             ":root { --syntax-background-color: color-mix(in srgb, #102030, #102030); }",
             { priority: 2 },
@@ -189,6 +190,10 @@ describe("ColorBufferElement", function () {
           });
           assert.deepEqual(lumine.themes.getActiveThemeNames(), themes);
           assert.equal(colorBuffer.getValidColorMarkers().length, 1);
+          assert.ok(
+            getEditorDecorations("background")[0] === original,
+            "Changing contrast should retain the existing decoration",
+          );
         } finally {
           dark?.dispose();
           white.dispose();
@@ -479,11 +484,10 @@ describe("ColorBufferElement", function () {
           gutter = editorElement.querySelector('[gutter-name="color-inline-gutter"]');
         });
 
-        it("removes the markers", async () =>
-          assert.deepEqual(
-            colorBufferElement.querySelectorAll("color-inline-color-marker").length,
-            0,
-          ));
+        it("removes the background styles and decorations", () => {
+          assert.equal(colorBufferElement.querySelectorAll("style").length, 0);
+          assert.equal(getEditorDecorations("background").length, 0);
+        });
 
         it("adds a custom gutter to the text editor", async () =>
           assert.ok(gutter instanceof HTMLElement));
@@ -783,11 +787,11 @@ describe("ColorBufferElement decoration styles", function () {
   let element;
 
   const cssFor = (color, type, backdrop) =>
-    element.getHighlighDecorationCSS({ color }, type, backdrop).style.innerHTML;
+    element.getHighlightDecorationCSS({ className: "swatch", color }, type, backdrop);
 
   beforeEach(() => (element = new ColorBufferElement()));
 
-  describe("::getHighlighDecorationCSS", function () {
+  describe("::getHighlightDecorationCSS", function () {
     it("uses a solid background for an opaque color", function () {
       const css = cssFor(new Color(255, 0, 0), "background", new Color("#ffffff"));
 
@@ -830,6 +834,117 @@ describe("ColorBufferElement decoration styles", function () {
       assert.ok(!css.includes("background-color:"));
       return assert.ok(css.includes("repeating-conic-gradient"));
     });
+  });
+
+  describe("shared highlight styles", () => {
+    const makeMarker = (id, color) => ({ id, marker: {}, color });
+
+    function mount(t, markers, type = "background") {
+      const host = document.createElement("div");
+      host.style.background = "white";
+      globalThis.attachToDOM(host);
+      host.isVisible = () => false;
+      element.editorElement = host;
+      element.editor = {
+        isDestroyed: () => false,
+        decorateMarker: (_marker, properties) => ({ properties, destroy: t.mock.fn() }),
+      };
+      element.colorBuffer = { getValidColorMarkers: () => markers.slice() };
+      element.previousType = type;
+      host.appendChild(element);
+      t.after(() => element.destroy());
+      return host;
+    }
+
+    function sample(host, id) {
+      const node = host.ownerDocument.createElement("span");
+      node.className = element.decorationByMarkerId[id].properties.class;
+      host.appendChild(node);
+      return node;
+    }
+
+    it("shares rules by exact color and retains independent markers until their last use", (t) => {
+      const repeated = Array.from({ length: 256 }, (_, i) => makeMarker(i, new Color("#112233")));
+      // These colors serialize to the same CSS bytes but straddle the contrast threshold.
+      const markers = [
+        ...repeated,
+        makeMarker(256, new Color(13.6, 13.6, 13.6, 0.33)),
+        makeMarker(257, new Color(14.4, 14.4, 14.4, 0.33)),
+      ];
+      const host = mount(t, markers);
+      const style = element.querySelector("style");
+      assert.equal(element.querySelectorAll("style").length, 1);
+      assert.equal(style.sheet.cssRules.length, 3);
+      assert.equal(Object.keys(element.decorationByMarkerId).length, 258);
+      const first = sample(host, 0);
+      assert.equal(getComputedStyle(first).backgroundColor, "rgb(17, 34, 51)");
+      assert.equal(getComputedStyle(sample(host, 256)).color, "rgb(255, 255, 255)");
+      assert.equal(getComputedStyle(sample(host, 257)).color, "rgb(0, 0, 0)");
+      const text = style.firstChild;
+      const retired = element.decorationByMarkerId[0];
+      const retained = element.decorationByMarkerId[256];
+      markers.splice(0, 256, makeMarker(0, new Color("#112233")));
+      element.update();
+      assert.equal(retired.destroy.mock.callCount(), 1);
+      assert.ok(element.decorationByMarkerId[0] !== retired, "The replacement owns its id");
+      assert.ok(element.decorationByMarkerId[256] === retained, "The other decoration survives");
+      assert.ok(style.firstChild === text, "An unchanged palette should not republish the sheet");
+      assert.equal(sample(host, 0).className, first.className);
+      markers.shift();
+      element.update();
+      assert.equal(style.sheet.cssRules.length, 2);
+      assert.equal(getComputedStyle(first).backgroundColor, "rgba(0, 0, 0, 0)");
+      markers.length = 0;
+      element.update();
+      assert.equal(element.querySelectorAll("style").length, 0);
+    });
+
+    it("keeps sparse edits and recalculates contrast in a new document", (t) => {
+      const markers = Array.from({ length: 12 }, (_, i) => makeMarker(i, new Color(i, 2, 3)));
+      markers.push(makeMarker(12, new Color(32, 32, 32, 0.1)));
+      const host = mount(t, markers);
+      const alpha = sample(host, 12);
+      assert.equal(getComputedStyle(alpha).color, "rgb(0, 0, 0)");
+      const style = element.querySelector("style");
+      const retained = style.sheet.cssRules[1];
+      for (const id of [0, 2, 3]) markers[id] = makeMarker(id, new Color(55, 66, id));
+      element.update();
+      assert.ok(style.sheet.cssRules[0] === retained, "A sparse update keeps untouched rules");
+      const nodes = markers.slice(0, 12).map(({ id }) => sample(host, id));
+      const checkColors = (win) => {
+        for (const [i, node] of nodes.entries()) {
+          const expected = [0, 2, 3].includes(i) ? `rgb(55, 66, ${i})` : `rgb(${i}, 2, 3)`;
+          assert.equal(win.getComputedStyle(node).backgroundColor, expected);
+        }
+      };
+      checkColors(window);
+      const frame = document.createElement("iframe");
+      globalThis.attachToDOM(frame);
+      host.style.background = "black";
+      frame.contentDocument.body.appendChild(host);
+      checkColors(frame.contentWindow);
+      assert.equal(frame.contentWindow.getComputedStyle(alpha).color, "rgb(255, 255, 255)");
+      assert.equal(style.sheet.cssRules.length, markers.length);
+    });
+
+    for (const type of ["underline", "outline"]) {
+      it(`styles shared ${type} regions independently of the editor background`, (t) => {
+        t.mock.method(element, "getEditorBackgroundColor", () => assert.fail("read backdrop"));
+        const host = mount(
+          t,
+          [0, 1].map((id) => makeMarker(id, new Color(4, 5, 6))),
+          type,
+        );
+        assert.equal(element.querySelector("style").sheet.cssRules.length, 1);
+        for (const id of [0, 1]) {
+          const region = document.createElement("div");
+          region.className = "region";
+          sample(host, id).appendChild(region);
+          const property = type === "underline" ? "backgroundColor" : "borderTopColor";
+          assert.equal(getComputedStyle(region)[property], "rgb(4, 5, 6)");
+        }
+      });
+    }
   });
 
   describe("::getGutterDecorationItem", function () {
