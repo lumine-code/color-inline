@@ -318,6 +318,7 @@ lumine-text-editor {
 color-inline-color-results {
   display: block;
   width: 100%;
+  height: 100%;
 
   .panel-heading {
     min-height: 2.7em;
@@ -344,6 +345,8 @@ color-inline-color-results {
     .results-view {
       overflow: auto;
       position: relative;
+      /* Give Chromium an opaque scroll surface in opaque themes. */
+      background-color: inherit;
       padding: 0 var(--ui-spacing);
       -webkit-flex: 1;
 
@@ -358,13 +361,14 @@ color-inline-color-results {
         padding-bottom: 0.25em;
         cursor: alias;
 
-        &:is(:hover:where(:not([data-scroll-hover-muted] *)), [data-scroll-hover]) {
+        &[data-color-result-hover] {
           background: var(--background-color-highlight);
         }
       }
 
       .preview {
         font-family: monospace;
+        user-select: text;
       }
     }
   }

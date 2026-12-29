@@ -93,7 +93,8 @@ describe("Audit of native color search results", () => {
       assert.ok(view.querySelector(".preview").textContent.includes(lineText));
       view.querySelector(".search-result").click();
       await Promise.resolve();
-      globalThis.assertCalledWith(open, filePath);
+      assert.equal(open.mock.calls[0].arguments[0], filePath);
+      assert.equal(open.mock.calls[0].arguments[1].opener, "text-editor");
       assert.equal(editor.getSelectedText(), "#ff0000");
     } finally {
       editor.destroy();

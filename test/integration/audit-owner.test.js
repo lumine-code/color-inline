@@ -113,10 +113,14 @@ describe("Color Inline retained services and expression ownership", () => {
       globalThis.attachToDOM(view);
       view.querySelector(".search-result").click();
       await Promise.resolve();
-      globalThis.assertCalledWith(open, file);
+      assert.equal(open.mock.callCount(), 1);
+      const [path, options] = open.mock.calls[0].arguments;
+      assert.equal(path, file);
+      assert.equal(options.opener, "text-editor");
+      assert.equal(options.signal.aborted, false);
       assert.equal(editor.getSelectedText(), "#ff0000");
     } finally {
-      view.subscriptions.dispose();
+      view.destroy();
       view.remove();
       editor.destroy();
     }
@@ -154,8 +158,13 @@ describe("Color Inline retained services and expression ownership", () => {
           ],
         });
         view.querySelector(".search-result").click();
-        globalThis.assertCalledWith(open, file);
+        assert.equal(open.mock.callCount(), 1);
+        const [path, options] = open.mock.calls[0].arguments;
+        assert.equal(path, file);
+        assert.equal(options.opener, "text-editor");
+        assert.equal(options.signal.aborted, false);
         if (retire) view.destroy();
+        assert.equal(options.signal.aborted, retire);
         finish(editor);
         await acceptedOpen;
         await Promise.resolve();
