@@ -488,6 +488,21 @@ describe("ColorBufferElement", function () {
         it("adds a custom gutter to the text editor", async () =>
           assert.ok(gutter instanceof HTMLElement));
 
+        it("keeps the selection when middle-clicking a color marker", () => {
+          editor.setSelectedBufferRange([
+            [0, 0],
+            [0, 2],
+          ]);
+          const marker = gutter.querySelector(".color-inline-gutter-marker span");
+          marker.dispatchEvent(
+            new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true }),
+          );
+          assert.deepEqual(editor.getSelectedBufferRange().serialize(), [
+            [0, 0],
+            [0, 2],
+          ]);
+        });
+
         it("sets the size of the gutter based on the number of markers in the same row", async () =>
           assert.deepEqual(gutter.style.minWidth, "14px"));
 
