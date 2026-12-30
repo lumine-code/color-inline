@@ -676,6 +676,30 @@ describe("ColorBuffer", function () {
   //#    ##     ## ########  ######     ##     #######  ##     ## ########
 
   return describe("when created with a previous state", function () {
+    it("indexes restored colors without adopting an unrelated editor marker", async () => {
+      await project.initialize();
+      project.colorBufferForEditor(editor).destroy();
+      const unrelated = editor.markBufferRange([
+        [0, 0],
+        [0, 1],
+      ]);
+      const state = jsonFixture("four-variables-buffer.json", {
+        id: editor.id,
+        root: lumine.project.getPaths()[0],
+        colorMarkers: [unrelated.id, -2, -3, -4],
+      });
+      colorBuffer = new ColorBuffer({ ...state, editor, project });
+      const matches = colorBuffer.findColorMarkers({
+        intersectsBufferRange: state.colorMarkers[0].bufferRange,
+      });
+      assert.equal(matches.length, 1);
+      assert.ok(matches[0].marker !== unrelated, "color must belong to its own layer");
+      colorBuffer.destroy();
+      colorBuffer = null;
+      assert.ok(!unrelated.isDestroyed(), "other marker survives package disposal");
+      unrelated.destroy();
+    });
+
     describe("with variables and colors", function () {
       beforeEach(async function () {
         registerViewProvider();
