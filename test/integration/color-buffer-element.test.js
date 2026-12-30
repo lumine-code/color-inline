@@ -114,6 +114,109 @@ describe("ColorBufferElement", function () {
         assert.doesNotThrow(() => colorBufferElement.updateSelections());
       });
 
+      it("does not schedule selection work with no swatches on screen", async () => {
+        editor.setText("plain text");
+        await conditionPromise(
+          () => !colorBufferElement.displayedMarkers.length,
+          "all previous swatches to retire",
+        );
+        lumine.views.performDocumentUpdate();
+        editor.setCursorBufferPosition([0, 3]);
+        assert.ok(!colorBufferElement.updateRequested, "no pending selection update");
+      });
+
+      async function manySwatches() {
+        editor.update({ softWrapped: false });
+        editor.setText(Array(300).fill("#abcdef").join("\n"));
+        await conditionPromise(
+          () => colorBufferElement.displayedMarkers.length === 300,
+          "the complete palette to be decorated",
+        );
+        const byRow = new Map(
+          colorBufferElement.displayedMarkers.map((marker) => [
+            marker.getBufferRange().start.row,
+            marker,
+          ]),
+        );
+        return (row) => colorBufferElement.decorationByMarkerId[byRow.get(row).id];
+      }
+
+      it("checks only old and new swatches for sparse selections including both endpoints", async (t) => {
+        const decoration = await manySwatches();
+        editor.setCursorBufferPosition([3, 0]);
+        colorBufferElement.updateSelections();
+        assert.ok(!isVisible(decoration(3)));
+        const check = t.mock.method(editor, "selectionIntersectsBufferRange");
+        editor.setSelectedBufferRanges(
+          [
+            [
+              [15, 7],
+              [15, 7],
+            ],
+            [
+              [270, 1],
+              [271, 3],
+            ],
+          ],
+          { autoscroll: false },
+        );
+        check.mock.resetCalls();
+        colorBufferElement.updateSelections();
+        assert.equal(check.mock.callCount(), 4);
+        assert.ok(isVisible(decoration(3)));
+        for (const row of [15, 270, 271]) assert.ok(!isVisible(decoration(row)));
+        editor.setCursorBufferPosition([290, 2]);
+        colorBufferElement.updateSelections();
+        for (const row of [15, 270, 271]) assert.ok(isVisible(decoration(row)));
+        assert.ok(!isVisible(decoration(290)));
+
+        const preview = editor.beginColumnSelection([1, 1]);
+        preview.update([4, 5]);
+        colorBufferElement.updateSelections();
+        for (const row of [1, 2, 3, 4]) assert.ok(!isVisible(decoration(row)));
+        preview.cancel();
+        colorBufferElement.updateSelections();
+        for (const row of [1, 2, 3, 4]) assert.ok(isVisible(decoration(row)));
+        assert.ok(!isVisible(decoration(290)));
+      });
+
+      it("lets a nested selection pass own a replacement and stops after destruction", async () => {
+        const decoration = await manySwatches();
+        editor.setCursorBufferPosition([2, 3]);
+        colorBufferElement.updateSelections();
+        const original = decoration(2);
+        const subscription = original.onDidChangeProperties(() => {
+          subscription.dispose();
+          editor.setCursorBufferPosition([250, 1], { autoscroll: false });
+          colorBufferElement.updateSelections();
+        });
+        editor.setSelectedBufferRange(
+          [
+            [20, 0],
+            [24, 4],
+          ],
+          { autoscroll: false },
+        );
+        colorBufferElement.updateSelections();
+        assert.ok(isVisible(original));
+        assert.ok(isVisible(decoration(20)));
+        assert.ok(!isVisible(decoration(250)));
+        lumine.config.set("color-inline.markerType", "outline");
+        assert.ok(decoration(2) !== original, "mode change replaced the text decoration");
+        assert.ok(!isVisible(decoration(250)));
+        decoration(250).onDidChangeProperties(() => colorBufferElement.destroy());
+        editor.setSelectedBufferRange(
+          [
+            [1, 0],
+            [3, 7],
+          ],
+          { autoscroll: false },
+        );
+        colorBufferElement.updateSelections();
+        assert.ok(colorBufferElement.destroyed);
+        assert.equal(colorBufferElement.selectedMarkers.size, 0);
+      });
+
       it("tracks a column preview without scanning every cursor for every swatch", (testContext) => {
         const [marker] = colorBuffer.getValidColorMarkers();
         const decoration = getEditorDecorations("background").find(
