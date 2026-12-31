@@ -240,7 +240,7 @@ color-inline-palette {
 
   .color-inline-palette-list,
   .color-inline-palette-controls {
-    display: -webkit-flex;
+    display: flex;
     position: relative;
     width: 100%;
   }
@@ -254,6 +254,7 @@ color-inline-palette {
   /*    ######## ####  ######     ## */
   ol {
     width: 100%;
+    min-width: 0;
     padding: 0;
     margin: 0;
   }
@@ -306,7 +307,9 @@ color-inline-palette {
   }
 
   .color-inline-palette-list {
-    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
     background: var(--tool-panel-background-color);
   }
 
@@ -316,8 +319,10 @@ color-inline-palette {
   }
 
   .color-inline-color-details {
-    -webkit-flex-flow: column;
-    -webkit-flex: 1;
+    flex-flow: column;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .color-inline-color {
@@ -370,34 +375,37 @@ color-inline-palette {
     font-family: var(--ui-font-family);
   }
 
-  .settings-view input[type="checkbox"] {
+  .color-inline-palette-controls input[type="checkbox"] {
     margin: 0 0.5em 0 0;
     vertical-align: text-bottom;
     font-size: 0.8em;
   }
 
   .color-inline-palette-panel {
-    display: -webkit-flex;
+    display: flex;
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    -webkit-flex-flow: column;
+    inset: 0;
+    flex-flow: column;
+    background: var(--base-background-color);
   }
 
   .color-inline-palette-controls {
-    min-height: -webkit-min-content;
+    flex: none;
   }
 
   .color-inline-palette-controls-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-spacing);
     border-bottom: 1px solid var(--base-border-color);
     padding: var(--ui-spacing);
     width: 100%;
   }
 
   .input-group-inline {
-    margin-right: 1em;
+    display: inline-flex;
+    align-items: center;
   }
 }
 
@@ -414,25 +422,31 @@ color-inline-color-project {
 
   .header {
     border-bottom: 1px solid var(--input-border-color);
-    padding-bottom: var(--ui-spacing) * 2;
+    padding-bottom: calc(var(--ui-spacing) * 2);
     text-align: left;
     overflow: hidden;
 
-    .logo {
-      float: left;
-      margin-right: var(--ui-spacing);
+    h2 {
+      margin: 0;
+      font-size: 1.4em;
+      font-weight: 500;
+      color: var(--text-color-highlight);
     }
 
     p {
-      margin: (var(--ui-spacing) * 1.5) 0 0;
+      margin: calc(var(--ui-spacing) * 1.5) 0 0;
     }
   }
 
-  .settings-view {
+  .color-inline-project-settings {
     position: absolute;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    container: color-project-settings / inline-size;
+    background: var(--base-background-color);
+    overflow: auto;
+    min-height: 0;
+    justify-content: flex-start;
     align-items: center;
     text-align: center;
     width: 100%;
@@ -444,10 +458,26 @@ color-inline-color-project {
   .settings-wrapper {
     width: 90%;
     max-width: 750px;
+    margin-block: auto;
+    flex: none;
+    overflow-wrap: anywhere;
+    padding-block: var(--ui-spacing);
+  }
+
+  .setting-description {
+    color: var(--text-color-subtle);
+  }
+
+  select {
+    max-width: 100%;
+    background: var(--input-background-color);
+    border: 1px solid var(--input-border-color);
+    color: var(--text-color);
+    font: inherit;
   }
 
   .control-group {
-    margin-bottom: var(--ui-spacing) * 2;
+    margin-bottom: calc(var(--ui-spacing) * 2);
 
     &.boolean {
       padding-left: 150px;
@@ -470,14 +500,15 @@ color-inline-color-project {
     }
 
     &.array {
-      .setting-description {
+      .control-wrapper > .setting-description {
         display: flex;
         flex-direction: row;
         width: 100%;
 
         & > div:first-child {
           flex: 1 1 0;
-          padding-right: var(--ui-spacing) * 2;
+          min-width: 0;
+          padding-right: calc(var(--ui-spacing) * 2);
         }
       }
 
@@ -491,6 +522,7 @@ color-inline-color-project {
         }
         .controls {
           display: flex;
+          align-items: center;
         }
         .control-label {
           padding-right: var(--ui-spacing);
@@ -503,7 +535,7 @@ color-inline-color-project {
   }
 
   .fields {
-    margin-top: var(--ui-spacing) * 2;
+    margin-top: calc(var(--ui-spacing) * 2);
   }
 
   .fields .controls,
@@ -516,7 +548,7 @@ color-inline-color-project {
       text-align: center;
       font-size: 1.6em;
       font-weight: normal;
-      margin-bottom: var(--ui-spacing) * 2;
+      margin-bottom: calc(var(--ui-spacing) * 2);
     }
   }
   .control-label {
@@ -529,9 +561,29 @@ color-inline-color-project {
   .control-wrapper {
     padding: 0;
     flex: 1 1 0;
+    min-width: 0;
 
     .setting-description {
       margin-top: 0.4em;
+    }
+  }
+
+  @container color-project-settings (max-width: 550px) {
+    .fields > .control-group.array > .controls {
+      display: block;
+    }
+
+    .fields > .control-group > .controls > .control-label {
+      width: auto;
+    }
+
+    .fields > .control-group.boolean {
+      padding-left: 0;
+    }
+
+    .control-group.array .control-wrapper > .setting-description {
+      flex-direction: column;
+      gap: var(--ui-spacing);
     }
   }
 }

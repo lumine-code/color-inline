@@ -25,14 +25,14 @@ describe("color-inline bootstrap", () => {
     assert.equal(lumine.packages.getPackageLifecycleState("color-inline"), "active");
     assert.ok(!first.mainModule.getProject().isDestroyed());
     const firstElement = lumine.views.getView(first.mainModule.getProject().getPalette());
-    assert.equal(firstElement.project, first.mainModule.getProject());
+    assert.ok(firstElement.project === first.mainModule.getProject(), "first palette owner");
 
     await lumine.packages.unloadPackage("color-inline", { serialize: false });
     const second = await lumine.packages.activatePackage("color-inline");
     const secondElement = lumine.views.getView(second.mainModule.getProject().getPalette());
 
-    assert.notEqual(second, first);
-    assert.equal(secondElement.project, second.mainModule.getProject());
+    assert.ok(second !== first, "package must reload");
+    assert.ok(secondElement.project === second.mainModule.getProject(), "reloaded palette owner");
     assert.equal(notifications.mock.callCount(), 0);
   });
 
