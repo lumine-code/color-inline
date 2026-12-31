@@ -24,7 +24,8 @@
     "autocomplete",
     "language-coffee-script",
     "language-less",
-    "language-regex"
+    "language-regex",
+    "language-sofistik"
   ],
   "main": "./lib/main",
   "requiresRestartOnUpdate": true,
