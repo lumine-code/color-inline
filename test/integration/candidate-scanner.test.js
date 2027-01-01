@@ -12,6 +12,39 @@ describe("Color Inline candidate transport", () => {
 
   afterEach(() => scanner.dispose());
 
+  it("uses one warm renderer worker for consecutive scans and recovers after rejection", async () => {
+    assert.equal(await scanner.scan("red", { source: "green" }, assert.fail), true);
+    const worker = scanner.record?.worker;
+    // eslint-disable-next-line n/no-unsupported-features/node-builtins -- Test the renderer's Chromium worker.
+    assert.ok(worker instanceof window.Worker, "color scanning started a separate process");
+    assert.equal(
+      await scanner.scan("green", { source: "green" }, (packet) => packet.values[0].end),
+      true,
+    );
+    assert.ok(scanner.record.worker === worker, "a warm scan should reuse its worker");
+    await assert.rejects(
+      scanner.scan("blue", { source: "blue" }, () => 0),
+      /acknowledgement/,
+    );
+    assert.equal(await scanner.scan("red", { source: "red" }, ({ values }) => values[0].end), true);
+    assert.ok(scanner.record.worker !== worker, "a rejected scan must retire the worker");
+  });
+
+  it("preserves UTF-16 boundaries between source packets and rejects over-budget inputs", async () => {
+    const source = "a".repeat(262143) + "😀orange";
+    const seen = [];
+    const ok = await scanner.scan(source, { source: "😀orange" }, ({ values }) => {
+      seen.push(...values);
+      return values.at(-1).end;
+    });
+    assert.equal(ok, true);
+    assert.deepEqual(seen, [{ index: 262143, end: source.length, text: "😀orange" }]);
+    await assert.rejects(
+      scanner.scan(source, { source: "orange", maximumAnalysisLength: 262144 }, assert.fail),
+      { code: "ERR_COLOR_ANALYSIS_BUDGET" },
+    );
+  });
+
   it("resumes a regex match at the renderer's consumed prefix", async () => {
     const buffer = new TextBuffer("😀 red blue\r\nblue red blue");
     const matches = [];
